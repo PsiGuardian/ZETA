@@ -1,5 +1,6 @@
 import {EventMemory,publicIndividuals} from './perceptio-events.mjs';
 import {planProbe} from './experimentum.mjs';
+import {forecastAudit} from './praevisio.mjs';
 import {fuseIndependent} from './perceptio-beliefs.mjs';
 const requireValue=b=>{if(!b)throw new RangeError('PERCEPTIO session');};
 // Trusted host wrapper around an existing native GameBridge. No new simulation laws.
@@ -14,11 +15,12 @@ export class PerceptioSession {
  step(n=1){this.#bridge.step(n);this.#sync(this.publicView());return this.publicView();}
  // The native engine remains the decision owner. Capture happens before its next tick.
  stepAssociated(goal){requireValue(typeof this.#bridge.stepWithAssociations==='function');this.capture();this.#bridge.stepWithAssociations([...this.#memories.values()].map(m=>m.snapshot()),goal);const view=this.publicView();this.#sync(view);return view;}
- stepExperimental(){
+ stepExperimental({predictive=false}={}){
+  requireValue(typeof predictive==='boolean');
   requireValue(typeof this.#bridge.stepWithExperiments==='function');
   this.capture();
   const before=publicIndividuals(this.#bridge.observe());
-  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()));
+  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive});
   const after=publicIndividuals(observation);
   const old=new Map(before.individuals.map(a=>[a.id,a])),actions=new Map(observation.agents.map(a=>[observation.worldId+':human:'+a.id,a.action]));
   // Only an individual's own vital measurements; no audit provenance, hidden environment or other minds.
@@ -51,6 +53,7 @@ export class PerceptioSession {
  privateHistory(observer){this.#sync(this.publicView());return this.#memories.get(observer)?.snapshot()??null;}
  // Private decision-support query. No mutation, motor command or automatic success.
  experiment(observer,goal,options){const h=this.privateHistory(observer);requireValue(h);return planProbe(h,goal,options);}
+ forecastReport(observer,goal,options){const h=this.privateHistory(observer);requireValue(h);return forecastAudit(h,goal,options);}
  belief(observer,{subject,name,unit,eventIds,assumeIndependentStationary}={}){
   requireValue(assumeIndependentStationary===true&&Array.isArray(eventIds)&&eventIds.length>0&&new Set(eventIds).size===eventIds.length);
   const h=this.privateHistory(observer);requireValue(h);

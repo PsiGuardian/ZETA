@@ -5,6 +5,7 @@ import {ageAvailable,validLifetime} from './lifetime.js';
 import {cultureBegin,cultureFinish,cultureProposal,assertCulture} from './traditio.js';
 import {associations,proposeTrial} from './associatio.mjs';
 import {nativeProbe} from './experimentum.mjs';
+import {nativeForecastPreference} from './praevisio.mjs';
 export * from './traditio.js';
 import {inquisitioPlan,inquiryBias} from './inquisitio.js';
 export * from './inquisitio.js';
@@ -183,13 +184,13 @@ export class ZetaEngine {
     for(const h of histories){const id=agents.get(h?.observer);if(id===undefined||rows.has(id)||!Array.isArray(h.rows)||h.rows.some(r=>!Number.isSafeInteger(r?.tick)||r.tick>s.tick))throw Error('ASSOCIATIO history');rows.set(id,associations(h,goal));}
     this._tick(null,rows);return this.summary();
   }
-  stepWithExperiments({worldId,histories}={}){
+  stepWithExperiments({worldId,histories,predictive=false}={}){
     const s=this.state;if(s.tick>=this.config.maxTicks||typeof worldId!=='string'||!worldId||!Array.isArray(histories)||histories.length>s.agents.length)throw Error('EXPERIMENTUM step');
     const agents=new Map(s.agents.map(a=>[worldId+':human:'+a.id,a])),rows=new Map();
     for(const h of histories){const a=agents.get(h?.observer);if(!a||rows.has(a.id)||!Array.isArray(h.rows)||h.rows.some(r=>!Number.isSafeInteger(r?.tick)||r.tick>s.tick))throw Error('EXPERIMENTUM history');nativeProbe(h,a,{eligible:[],draw:0});rows.set(a.id,h);}
-    this._tick(null,null,rows);return this.summary();
+    if(typeof predictive!=='boolean')throw Error('PRAEVISIO mode');this._tick(null,null,rows,predictive);return this.summary();
   }
-  _tick(motor=null,associationRows=null,experimentRows=null){
+  _tick(motor=null,associationRows=null,experimentRows=null,predictive=false){
     const c=this.config,s=this.state,t=s.tick,m=s.metrics,epoch=Math.floor(t/c.period);
     if(this._epoch!==epoch){this._schedule=s.cells.map(x=>opportunity(c,epoch,x.id));this._epoch=epoch;}
     this._confluence?.begin(s);
@@ -230,6 +231,8 @@ export class ZetaEngine {
       if(association){const i=ACTIONS.indexOf(association.operation),bias=.32*association.estimate*a.curiosity;scores[i]+=bias;if(trace)withoutOpportunity[i]+=bias;}
       const experiment=!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeProbe(experimentRows.get(a.id),a,{eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)])),draw:uniform(c.seed,9102,t,a.id,0)}):null;
       if(experiment){const i=ACTIONS.indexOf(experiment.operation);scores[i]+=experiment.bias;if(trace)withoutOpportunity[i]+=experiment.bias;}
+      const forecast=predictive&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeForecastPreference(experimentRows.get(a.id),a,{tick:t,eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)]))}):null;
+      if(forecast){const i=ACTIONS.indexOf(forecast.operation);scores[i]+=forecast.bias;if(trace)withoutOpportunity[i]+=forecast.bias;}
       let chosen=0,best=-Infinity;for(let i=0;i<scores.length;i++){const value=scores[i]+rand(10+i)*.85;if(value>best){best=value;chosen=i;}}
       const baseline=chosen;
       if(proposal&&Number.isFinite(scores[proposal.index])&&scores[proposal.index]+rand(10+proposal.index)*.85+proposal.bias>best){chosen=proposal.index;}
@@ -247,6 +250,7 @@ export class ZetaEngine {
       const visible=accessibleTokens(available,influence?.get('material-visibility')??0,k=>rand(200+k));
       const observed=visible[Math.floor(rand(32)*visible.length)];
       const known=a.knowledge.slice(),accessible=accessibleTokens(known,influence?.get('memory-access')??0,k=>rand(100+k)),one=accessible[Math.floor(rand(33)*accessible.length)],two=accessible[Math.floor(rand(34)*accessible.length)];
+      if(trace&&forecast)this.lastTrace.praevisio={operation:forecast.operation,probability:forecast.probability,bias:forecast.bias,selected:ACTIONS[chosen]===forecast.operation};
       if(trace&&experiment)this.lastTrace.experimentum={operation:experiment.operation,goal:experiment.goal,informationGainBits:experiment.informationGainBits,bias:experiment.bias,selected:ACTIONS[chosen]===experiment.operation};
       if(trace&&association)this.lastTrace.associatio={operation:association.operation,bias:.32*association.estimate*a.curiosity,selected:ACTIONS[chosen]===association.operation};
       if(trace&&proposal)this.lastTrace.traditio={key:proposal.key,action:ACTIONS[proposal.index],bias:proposal.bias,changed:!!culturalTrial};

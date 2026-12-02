@@ -30,7 +30,7 @@ export class InventionLab{
  knowledge(){
   const groups=new Map();
   for(const r of this.#rows.values()){const k=key(r.action),g=groups.get(k)??{action:r.action,self:0,witness:0,negative:0,ambiguous:0,evidence:[],gain:0};
-   if(r.result==='positive'){g[r.mode]++;if(r.mode==='self')g.gain+=r.delta;}
+   if(r.result==='positive'){g[r.mode]++;if(r.mode==='self'){g.gain+=r.delta;check(Number.isFinite(g.gain));}}
    else if(r.result==='negative'&&r.mode==='self')g.negative++;else if(r.result==='ambiguous')g.ambiguous++;
    g.evidence.push(r.outcomeId);groups.set(k,g);}
   return copy([...groups.values()].map(g=>({...g,status:g.negative?'contested':g.self>=2?'repeated-benefit':g.self?'observed-benefit':g.witness?'witnessed-hypothesis':'insufficient',meanGain:g.self?g.gain/g.self:null})));
@@ -41,13 +41,23 @@ export class InventionLab{
   const known=this.knowledge(),prior=new Map(known.map(g=>[key(g.action),g])),out=new Map();
   const accessible=a=>operations.includes(a.operation)&&objects.includes(a.from)&&objects.includes(a.to);
   const add=(steps,origin,evidence)=>{if(out.size>=limit||!steps.every(accessible))return;const k=JSON.stringify(steps);if(out.has(k)||steps.some(a=>prior.get(key(a))?.status==='contested'))return;out.set(k,{steps:copy(steps),origin,evidence:[...new Set(evidence)],status:'hypothesis-only'});};
-  const positive=known.filter(g=>g.status==='witnessed-hypothesis'||g.status==='observed-benefit'||g.status==='repeated-benefit');
+  const positive=known.filter(g=>g.status==='witnessed-hypothesis'||g.status==='observed-benefit'||g.status==='repeated-benefit').slice(-64);
   for(const g of positive){const a=g.action;if(g.self<2)add([a],'reproduce',g.evidence);
    for(const to of [...objects].sort(order))if(to!==a.from&&to!==a.to){const b={...a,to};if(!prior.has(key(b)))add([b],'new-destination',g.evidence);}
    if(a.amount>1){const b={...a,amount:Math.max(1,Math.floor(a.amount/2))};if(!prior.has(key(b)))add([b],'parameter-variation',g.evidence);}
   }
   for(const g of positive)for(const h of positive)if(g.action.to===h.action.from&&g.action.unit===h.action.unit&&g.action.amount>=h.action.amount&&g.action.from!==h.action.to)add([g.action,h.action],'composition',[...g.evidence,...h.evidence]);
   return copy([...out.values()]);
+ }
+ // Bounded choice over the observer's own proposals. Target is an explicit subjective goal.
+ // Deterministic draw belongs to the caller's native random stream, not global hidden state.
+ choose({objects,operations,target,curiosity,draw}={}){
+  check(id(target)&&Number.isFinite(curiosity)&&curiosity>=0&&curiosity<=1&&Number.isFinite(draw)&&draw>=0&&draw<1);
+  const known=this.knowledge(),candidates=this.propose({objects,operations,limit:128}).filter(p=>p.steps.at(-1).to===target);
+  const novel=candidates.filter(p=>p.origin!=='reproduce'),repeat=candidates.filter(p=>p.origin==='reproduce');
+  if(draw<curiosity&&novel.length)return copy(novel[0]);
+  if(repeat.length)return copy(repeat.sort((a,b)=>{const score=p=>known.find(g=>key(g.action)===key(p.steps[0]))?.meanGain??0;return score(b)-score(a);})[0]);
+  return null;
  }
  // A social offer is a hypothesis; recipient must independently observe and test it.
  offer(actionValue){const g=this.knowledge().find(r=>key(r.action)===key(actionValue));return g?.status==='repeated-benefit'?{action:copy(g.action),status:'demonstration-proposal'}:null;}

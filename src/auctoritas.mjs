@@ -1,3 +1,4 @@
+import {assertReciprocitas} from './reciprocitas.mjs';
 import {assertCultura,archiveCulturalTransfers,assertCulturalTransfers} from './cultura-vitalis.mjs';
 import {advanceHereditas,assertHereditas} from './hereditas.mjs';
 import {assertVitalTradition} from './traditio-vitalis.mjs';
@@ -88,6 +89,7 @@ export function assertAuthority(s,c){
   for(const v of m.observations)check(byId.get(v.organismId)?.actorId===v.actorId&&v.scope===x.scope&&v.tick===x.tick&&v.revision===x.revision);
   const receiptIds=new Set(m.receiptIds);
   for(const r of m.intakes)check(receiptIds.has(r.nativeReceiptId)&&r.biologicalCreditAuthorized===false&&r.revision<=x.revision&&r.fromRevision>=x.previousRevision);
+  if(m.reciprocitas!==undefined)assertReciprocitas(m.reciprocitas,m,x.outcomes);
   if(m.regulation!==undefined)assertRegulatio(m.regulation,m);
   if(m.maintenance!==undefined)check(m.regulation!==undefined&&JSON.stringify(m.maintenance)===JSON.stringify(maintenanceFeedback(m)));
   if(m.perennitas!==undefined){check(m.maintenance!==undefined);assertPerennitas(m.perennitas,m);}

@@ -220,3 +220,16 @@ test('CULTURA three synthetic generations: renewed personal learning, durable tr
  const report=culturalLocality(m);assert.deepEqual(report.groups.map(g=>g.practices.map(p=>[p.bodyId,p.independentSupporters.length])),[[['spring',2]],[['near',1]]]);
  const bad=structuredClone(m.culturalTransfers);bad.transfers[0].relationship='non-parental';assert.throws(()=>assertCulturalTransfers(bad,m,{worldId:'w',lineage:state.vita.lineage}));
 });
+
+
+test('RECIPROCITAS opt-in native intake archive persists through METABOLICA barriers',()=>{
+ const b={scope:'w',tick:1,revision:2,previousRevision:0,bindings:[{organismId:packet.organismId,actorId:'a',bodyId:'a'}]};
+ const r={version:1,scope:'w',tick:1,organismId:packet.organismId,actorId:'a',nativeReceiptId:'rec-in',fromRevision:1,revision:2,from:'source',to:'a',constituent:ref,phase:'liquid',grams:12,handlingWorkUJ:120,workCreditedUJ:0,energyConversion:null,biologicalCreditAuthorized:false};
+ const first=receiveMetabolicFeedback(null,{version:1,observations:[packet],intakes:[r],reciprocitas:[{receiptId:'rec-in',mode:'solo'}]},b);
+ assert.equal(first.reciprocitas.rows[0].handlingWorkUJ,120);
+ const next={...b,tick:2,revision:3,previousRevision:2},feed={version:1,observations:[{...packet,tick:2,revision:3}],intakes:[]};
+ const second=receiveMetabolicFeedback(first,feed,next);
+ assert.deepEqual(second.reciprocitas.rows,first.reciprocitas.rows);
+ assert.deepEqual(second,receiveMetabolicFeedback(structuredClone(first),feed,next));
+ assert.throws(()=>receiveMetabolicFeedback(first,{...feed,reciprocitas:[{receiptId:'rec-in',mode:'solo'}]},next));
+});

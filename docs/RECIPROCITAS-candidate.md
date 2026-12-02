@@ -1,0 +1,8 @@
+# RECIPROCITAS A — ZETA 1.28.0 candidate
+
+REC-01: COOPERATIO A CI 295/295, run 46975099378.
+REC-02 partial: optional metabolicFeedback.reciprocitas array (empty activates) labels current admitted intake receipts solo or assisted. Assisted requires canonical earlier SOCIETAS request, bilateral-consent attestation, current helper binding. One receipt and one assisted request at most once in this archive. Handling work and credited work are copied from METABOLICA, not provided by the label. Trusted host links request to intake: this does NOT authenticate HYDROS directly or prove helper execution, consent or causal assistance. No helper cost, obligation, artificial energy credit or behavior change.
+REC-03: append-only checkpoint archive persists across empty barriers, independent of bounded PERCEPTIO; validates current receipt data and historical references on restore through AUCTORITAS. Historical payload relies on trusted checkpoint. No compaction.
+REC-04/06/09 partial: host diagnostic matches strictly later reverse-direction associations once each FIFO across peers; unmatched is not defection, and no global graph is fed into cognition.
+REC-05 partial: private beneficiary report compares up to four strictly earlier explicitly solo receipts with same actor/source/destination/constituent/phase/grams. Net credit minus handling work only, not total energy, physiological state or causal counterfactual. No inference of helper costs. No direct comparison with COOPERATIO decision score.
+REC-07/08 open: individual trust, observable commitments and defection are not implemented. REC-10 synthetic recipes only, CI pending. No changes outside ZETA.

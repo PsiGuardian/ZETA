@@ -1,3 +1,4 @@
+import {updateReciprocitas} from './reciprocitas.mjs';
 import {updateCultura} from './cultura-vitalis.mjs';
 import {refreshSustentatioPlans} from './sustentatio.mjs';
 import {updateVitalTradition} from './traditio-vitalis.mjs';
@@ -76,6 +77,7 @@ export function receiveMetabolicFeedback(previous,feedback,{scope,tick,revision,
  }
  const result={version:1,scope,tick,revision,observations:observations.sort((a,b)=>sort(a.organismId,b.organismId)),intentions:intents.sort((a,b)=>sort(a.organismId,b.organismId)||sort(a.kind,b.kind)),intakes:received.sort((a,b)=>a.revision-b.revision),receiptIds:[...seen].sort(sort)};
  if(previous?.regulation||observations.some(v=>v.homeostasis)){result.regulation=updateRegulatio(previous?.regulation??null,result);assertRegulatio(result.regulation,result);}
+ if(feedback.reciprocitas!==undefined||previous?.reciprocitas){result.reciprocitas=updateReciprocitas(previous?.reciprocitas??null,result,feedback.reciprocitas??[],bindings);}
  if(result.regulation){result.maintenance=maintenanceFeedback(result);result.perennitas=updatePerennitas(previous?.perennitas??null,result);assertPerennitas(result.perennitas,result);}
  if(feedback.resources!==undefined||previous?.sustentatio){check(result.perennitas);result.sustentatio=updateSustentatio(previous?.sustentatio??null,result,feedback.resources??[],bindings);}
  if(feedback.cultura!==undefined)check(feedback.cultura===true);

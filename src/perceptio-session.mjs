@@ -24,7 +24,8 @@ export class PerceptioSession {
  step(n=1){this.#bridge.step(n);this.#sync(this.publicView());return this.publicView();}
  // The native engine remains the decision owner. Capture happens before its next tick.
  stepAssociated(goal){requireValue(typeof this.#bridge.stepWithAssociations==='function');this.capture();this.#bridge.stepWithAssociations([...this.#memories.values()].map(m=>m.snapshot()),goal);const view=this.publicView();this.#sync(view);return view;}
- stepExperimental({predictive=false,strategic=false,abstractive=false,metacognitive=false,materialNavigation=false}={}){
+ stepExperimental(options={}){return this.#stepExperimental(options);}
+ #stepExperimental({predictive=false,strategic=false,abstractive=false,metacognitive=false,materialNavigation=false}={},collective=null){
   requireValue(typeof predictive==='boolean'&&typeof strategic==='boolean'&&typeof abstractive==='boolean'&&typeof metacognitive==='boolean'&&typeof materialNavigation==='boolean');
   requireValue(typeof this.#bridge.stepWithExperiments==='function');
   this.capture();
@@ -33,6 +34,7 @@ export class PerceptioSession {
   if(predictive||metacognitive)for(const a of before.individuals){const m=this.#memories.get(a.id);if(m)prepared.set(a.id,(metacognitive?prepareMetacognitiveForecast:prepareNativeForecast)(m.snapshot(),a.physiology,before.tick));}
   const routeOwners=new Map(),materialRoutes=[];
   if(materialNavigation)for(const [observer,books] of this.#agencies){for(const a of books.values()){const p=a.snapshot().pending,h=this.#memories.get(observer)?.snapshot(),r=h&&localRouteRequest(h,p,before.tick);if(r){requireValue(!routeOwners.has(observer));routeOwners.set(observer,a);materialRoutes.push(r);}}}
+  if(collective)for(const r of collective){requireValue(!routeOwners.has(r.observer));routeOwners.set(r.observer,null);materialRoutes.push(r);}
   const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic,abstractive,metacognitive,forecastTrials:metacognitive?[...this.#forecasts].filter(([observer])=>this.#memories.has(observer)).map(([observer,rows])=>({observer,rows:structuredClone(rows)})):[],materialRoutes});
   const after=publicIndividuals(observation);
   const old=new Map(before.individuals.map(a=>[a.id,a])),actions=new Map(observation.agents.map(a=>[observation.worldId+':human:'+a.id,a.action]));
@@ -46,9 +48,9 @@ export class PerceptioSession {
    m.ingest({id:subject+':outcome',observer:a.id,subject,kind:'self-outcome:'+operation,tick:after.tick,signals:signals(a)});
    if(prepared.has(a.id)){const trial=settleNativeForecast(prepared.get(a.id),operation,a.physiology,after.tick);if(trial){const rows=this.#forecasts.get(a.id)??[];rows.push(trial);if(rows.length>this.#limit)rows.shift();this.#forecasts.set(a.id,rows);}}
   }
-  for(const r of observation.materialRoutes??[]){const agency=routeOwners.get(r.observer),p=agency?.snapshot().pending;requireValue(p&&p.subject===r.subject&&p.target===r.target&&r.tick===after.tick);if(r.status==='moved'&&after.individuals.some(a=>a.id===r.observer))agency.dispatch(p.sequence,'confirmed',after.tick);}
+  for(const r of observation.materialRoutes??[]){const agency=routeOwners.get(r.observer);if(agency===null){requireValue(collective?.some(x=>x.observer===r.observer&&x.subject===r.subject&&x.target===r.target)&&r.tick===after.tick);continue;}const p=agency?.snapshot().pending;requireValue(p&&p.subject===r.subject&&p.target===r.target&&r.tick===after.tick);if(r.status==='moved'&&after.individuals.some(a=>a.id===r.observer))agency.dispatch(p.sequence,'confirmed',after.tick);}
   this.#sync(after);if(abstractive||metacognitive)for(const a of after.individuals){const h=this.#memories.get(a.id)?.snapshot();if(h)for(const metric of ['energy','hydration','rest','satiety'])if(Number.isFinite(a.physiology[metric]))this.#learnConcept(a.id,{metric,unit:'native-vital-point'},h,true);}
-  return after;
+  return collective?{...after,materialRoutes:structuredClone(observation.materialRoutes??[])}:after;
  }
  #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);for(const id of this.#forecasts.keys())if(!live.has(id))this.#forecasts.delete(id);for(const id of this.#concepts.keys())if(!live.has(id))this.#concepts.delete(id);for(const id of this.#inventions.keys())if(!live.has(id))this.#inventions.delete(id);for(const id of this.#agencies.keys())if(!live.has(id))this.#agencies.delete(id);}
  capture(){
@@ -175,6 +177,59 @@ export class PerceptioSession {
   const a=books.get(key)??new MaterialAgency(observer,o.objective,books.size+1);
   const r=a.decideContribution({tick:c.tick,offerTick:o.tick,offerId:o.id,physiology:c.physiology,context:d.context,contribution:d.action});
   books.set(key,a);this.#agencies.set(observer,books);return {...r,objective:o.objective,evidence:d.evidence};
+ }
+ // FABRICATIO: one agenda owner per actor, opt-in. The host supplies the
+ // current transport snapshot, not an instruction to manufacture.
+ #fabricatioOffers(agreements){
+  requireValue(Array.isArray(agreements)&&agreements.length<=4096);
+  const owners=new Map(),live=new Set(this.publicView().individuals.map(a=>a.id));
+  for(const entry of agreements){
+   if(!['active','suspended'].includes(entry.status))continue;
+   const o=normalizeIntentio(entry.offer);
+   requireValue(o.tick+2<=this.publicView().tick&&this.publicView().tick<=o.tick+9);
+   if(!live.has(o.requester)||!live.has(o.recipient))continue;
+   for(const id of [o.requester,o.recipient]){requireValue(!owners.has(id));owners.set(id,{offer:o,status:entry.status});}
+  }
+  return owners;
+ }
+ #fabricatioPending(observer){
+  return [...(this.#agencies.get(observer)?.values()??[])].map(a=>a.snapshot()).filter(a=>a.plan!==null);
+ }
+ fabricatioRound(readLocal,agreements){
+  requireValue(typeof readLocal==='function');this.capture();const v=this.publicView(),owners=this.#fabricatioOffers(agreements),frames=new Map(),collective=[];
+  const local=id=>{if(!frames.has(id)){const f=readLocal({observer:id,tick:v.tick});requireValue(f===null||Array.isArray(f));frames.set(id,f);}return frames.get(id);};
+  const generic=this.sapientRound(({observer})=>{
+   const plans=this.#fabricatioPending(observer),entry=owners.get(observer);
+   // Do not replace an in-flight individual plan or repurpose an orphaned
+   // collective transaction. It remains subject to normal settlement.
+   if(plans.some(p=>p.plan.origin==='actio'))return null;
+   if(entry&&!plans.length)return null;
+   return local(observer);
+  });
+  const individual=new Set(generic.decisions.map(d=>d.observer));
+  for(const a of v.individuals){
+   const id=a.id,entry=owners.get(id),plans=this.#fabricatioPending(id);
+   if(individual.has(id))continue;
+   if(plans.some(p=>p.plan.origin!=='actio'))continue;
+   if(!entry){if(plans.some(p=>p.plan.origin==='actio'))collective.push({observer:id,status:'reconcile-only',agenda:'collective'});continue;}
+   if(entry.status==='suspended'){collective.push({observer:id,status:'suspended',agenda:'collective',offerId:entry.offer.id});continue;}
+   const d=this.actioContribution(id,entry.offer,local(id)??[]);
+   collective.push({...d,observer:id,agenda:'collective',offerId:entry.offer.id});
+  }
+  return {tick:v.tick,decisions:[...generic.decisions.map(d=>({...d,agendaOwner:'individual'})),...collective.map(d=>({...d,agendaOwner:'collective'}))]};
+ }
+ advanceFabricatio(readLocal,agreements){
+  requireValue(typeof readLocal==='function');this.capture();const v=this.publicView(),owners=this.#fabricatioOffers(agreements),routes=[];
+  // Re-evaluate the exact offer and current private observations immediately
+  // before the native tick. No persisted route or arbitrary target injection.
+  if(this.#bridge.observe().biology?.natura)for(const [observer,entry] of owners){
+   if(entry.status!=='active'||this.#fabricatioPending(observer).length)continue;
+   const c=this.#intentioContext(observer),d=actioIntent(c.h,c.episodes(entry.offer.objective),entry.offer,readLocal({observer,tick:v.tick})??[],v.tick,c.physiology,c.policy);
+   const a=this.#agencies.get(observer)?.get(objectiveKey(observer,entry.offer.objective))?.snapshot();
+   if((a?.lastContributionTick??-1)>=entry.offer.tick)continue;
+   if(d.status==='navigation-needed')routes.push(d.route);
+  }
+  return this.#stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true,materialNavigation:true},routes);
  }
  // Reports describe only this individual's own practice and identified witnesses.
  materialPractice(observer){this.#sync(this.publicView());const books=this.#inventions.get(observer);return summarizePractice(books?[...books.values()].flatMap(b=>b.snapshot().rows):[]);}

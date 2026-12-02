@@ -63,7 +63,7 @@ export class PerceptioSession {
   const b=restoreBridge(s.bridge),session=new PerceptioSession(b,sensor,{limit:s.limit}),view=session.publicView();
   requireValue(s.tick===view.tick&&(s.capturedTick===null||Number.isSafeInteger(s.capturedTick)&&s.capturedTick>=0&&s.capturedTick<=s.tick));
   const live=new Set(view.individuals.map(a=>a.id));
-  for(const h of s.histories){requireValue(live.has(h?.observer)&&!session.#memories.has(h.observer)&&h.limit===s.limit&&s.capturedTick!==null&&h.rows?.every(r=>r.tick<=s.capturedTick));session.#memories.set(h.observer,EventMemory.restore(h,()=>true));}
+  for(const h of s.histories){requireValue(live.has(h?.observer)&&!session.#memories.has(h.observer)&&h.limit===s.limit&&s.capturedTick!==null&&h.rows?.every(r=>r.tick<=s.capturedTick||(r.tick===s.capturedTick+1&&r.tick<=s.tick&&r.subject==='native-vital:'+s.capturedTick&&r.id===r.subject+':outcome'&&/^self-outcome:(forage|explore|experiment|rest)$/.test(r.kind))));session.#memories.set(h.observer,EventMemory.restore(h,()=>true));}
   session.#captured=s.capturedTick;return session;
  }
 }

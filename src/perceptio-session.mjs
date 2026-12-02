@@ -14,6 +14,7 @@ import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
+import {methodusReport} from './methodus.mjs';
 import {learnFabricationExperience,assertFabricationLearning,fabricationLearningReport,rankFabricationHypotheses} from './fab-c23-learning.mjs';
 import {demonstrationProposal,traditionReconstruction,updateTraditionHistory} from './traditio-activitas.mjs';
 import {isImitationEvent,updateImitation,assertImitation,imitationModels,imitationCandidates,chooseImitation,compareImitation} from './imitatio.mjs';
@@ -191,6 +192,7 @@ export class PerceptioSession {
  // Trusted host boundary: only a local, replay-verified sandbox experience.
  recordFabricationExperience(observer,record){const c=this.#intentioContext(observer);const next=learnFabricationExperience(this.#fabricationLearning.get(observer)??null,observer,record,c.tick);this.#fabricationLearning.set(observer,next);return {status:'recorded',id:record.id};}
  fabricationLearningReport(observer){const c=this.#intentioContext(observer),a=this.#fabricationLearning.get(observer);return a?fabricationLearningReport(a,c.tick):[];}
+ discoverFabricationMethods(observer,context,options){const c=this.#intentioContext(observer);return methodusReport(this.#fabricationLearning.get(observer)??null,context,c.tick,options);}
  rankFabricationHypotheses(observer,context,hypotheses){const c=this.#intentioContext(observer);return rankFabricationHypotheses(this.#fabricationLearning.get(observer)??null,context,hypotheses,c.tick);}
  traditionDemonstration(observer,sequence,subject,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);return a?demonstrationProposal(a,c.h,c.tick,sequence,subject,c.physiology,{...options,...c.policy}):null;}
  traditionReconstruction(observer,model,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);return a?traditionReconstruction(a,c.h,c.tick,model,c.physiology,{...options,...c.policy}):null;}

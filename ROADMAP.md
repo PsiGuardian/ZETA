@@ -65,3 +65,6 @@ Recette pierres/boue : premiers essais contrôlés dès que les ports matériels
 
 ### État de publication INVENTIO
 1.26.0 publié : [commit 60b1eb7](https://github.com/PsiGuardian/ZETA/commit/60b1eb79a7bf09a382782e07d857b030ad4b07fb), [CI 204/204](https://github.com/PsiGuardian/ZETA/actions/runs/46852156217), [rapport et limites](docs/INVENTIO-candidate.md). [FABER natif](https://github.com/PsiGuardian/COUPLING/actions/runs/46852598907) valide la variation de destination, la mesure des résultats et la persistance coordonnée. Prochain jalon autonome : 1.27.0 INTELLIGENTIA, raccordement cognitif, matériel et social. Les essais multi-étapes, les objectifs matériels spontanés, la construction et la transmission effective restent ouverts.
+
+### État de publication INTELLIGENTIA
+1.27.0 publié : [commit 15f095f](https://github.com/PsiGuardian/ZETA/commit/15f095f4b795af98e36996fb769ba9b1f9b7bb08), [CI native 211/211](https://github.com/PsiGuardian/ZETA/actions/runs/46855567124), [rapport](docs/INTELLIGENTIA-candidate.md). [FABER construction](https://github.com/PsiGuardian/COUPLING/actions/runs/46855738570) valide la sélection cognitive de la seconde liaison et la récupération native. Prochain jalon autonome : 2.0.0 SAPIENTIA, convergence des capacités et traitement des limites restantes. Aucun changement AETAS ni activation de la boucle dans ARKHÉ.

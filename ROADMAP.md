@@ -41,3 +41,6 @@ Le mandat [MISSION.md](MISSION.md) complète le cycle historique. La cible histo
 CONSCIENTIA : cas d'étude transversal de découverte d'anomalies, sans connaissance de l'origine Ψ. AETAS et OECONOMIA demeurent des cas d'intégration et leurs travaux sont préservés. Réutiliser VITA, COGNITION, KINESIS, LOGOS, LINGUA, ECHO, CAUSA, TRADITIO et les modules sociaux plutôt que les dupliquer.
 
 Recette pierres/boue : premiers essais contrôlés dès que les ports matériels et perceptifs sont disponibles ; campagne libre après INVENTIO/INTELLIGENTIA. Comparer témoins sans démonstration, échecs, non-apprentissage, perte et solutions alternatives. Aucune version livrée avant tests autonomes et documentation des limites.
+
+### État de publication PERCEPTIO
+1.19.0 publié : [commit 682978e](https://github.com/PsiGuardian/ZETA/commit/682978e0ad2aabf20b05ffb8a34f5da7c580c195), [CI native 145/145](https://github.com/PsiGuardian/ZETA/actions/runs/46834711189), [rapport et limites](docs/PERCEPTIO-validation.md). Prochain jalon autonome : 1.20.0 ASSOCIATIO. L'activation dans les décisions des agents et les applications matérielles dépend de ports natifs et de recettes spécifiques ; aucun résultat FABER n'est présumé.

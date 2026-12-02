@@ -15,3 +15,7 @@ VI : suite native et intégration épinglée réussies sur les SHA indiqués ; p
 ## Limites et décision
 La session est opt-in, pas intégrée aux décisions des agents du profil historique ni au SDK utilisé par ARKHÉ. Le fournisseur doit garantir l'accessibilité sensorielle ; pas de modèle de bruit calibré, pas de fusion de preuves corrélées, pas de projection animale dans PERCEPTIO. La recette ne démontre ni apprentissage spontané ni technologie émergente. AETAS et profils historiques non modifiés.
 Le package et src/release.js restent 1.18.0 : ARKHÉ 0.0.48 vérifie strictement le manifeste commun, et COUPLING/workspace/tools/versions.mjs contrôle les métadonnées générées. Une promotion autonome exige une matrice de compatibilité inter-dépôts et la coordination du consommateur ; ne pas falsifier les versions ni contourner les contrôles. Aucun changement dans le dépôt ARKHE.
+
+## Addendum — promotion 1.19.0
+
+Le blocage de métadonnées décrit ci-dessus est levé pour la composition de référence. Version 1.19.0 publiée dans package.json et src/release.js au commit 682978e0ad2aabf20b05ffb8a34f5da7c580c195 ; CI post-promotion [145/145 tests réussis, 0 échec](https://github.com/PsiGuardian/ZETA/actions/runs/46834711189). Le profil de sauvegarde CIRCULATIO reste 1.18.0. Les limitations fonctionnelles du rapport initial restent valides ; la publication du framework n'active pas PERCEPTIO dans ARKHÉ. La compatibilité de la composition est évaluée séparément par COUPLING.

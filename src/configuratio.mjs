@@ -11,7 +11,8 @@ const norm=v=>Math.hypot(...v),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),scale=(a
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b)=>a.map((x,i)=>x+b[i]);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=v=>scale(v,1/norm(v)),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const valid=v=>v.every(finite),normal=v=>valid(v)&&Math.abs(norm(v)-1)<=1e-6;
+const valid=v=>Array.isArray(v)&&v.length===3&&v.every(finite),normal=v=>valid(v)&&Math.abs(norm(v)-1)<=1e-6;
+const canonical=v=>v.map(x=>x===0?0:x);
 const order=(a,b)=>a<b?-1:a>b?1:0;
 const label=(r,p)=>{const a=r.signals.filter(s=>s.name.startsWith(p+':')&&s.unit==='label'&&s.sigma===0&&s.value===1);return a.length===1&&token(a[0].name.slice(p.length+1))?a[0].name.slice(p.length+1):null;};
 function local(history,tick){check(typeof history?.observer==='string'&&nat(tick)&&Array.isArray(history.rows)&&history.rows.length<=4096);return history.rows.filter(r=>r.observer===history.observer&&r.tick===tick);}
@@ -34,7 +35,7 @@ export function configurationTransform(moving,reference,pivot){
  const rotatedPoint=add(pivot,rotate(sub(moving.point,pivot),axis,angle)),translationM=sub(reference.point,rotatedPoint);
  const distanceM=norm(translationM);
  if(!finite(distanceM))return null;
- return {axisWorld:axis,angleRad:angle,translationM,distanceM};
+ return {axisWorld:canonical(axis),angleRad:angle,translationM:canonical(translationM),distanceM};
 }
 // Candidate enumeration uses only current private observations. The pivot belongs
 // to the same body, and a native-contact witness identifies the manipulator.
@@ -81,7 +82,7 @@ export function configurationEffort(previous,current,{positionToleranceM=.001,an
  }
  const force=distance<=positionToleranceM?[0,0,0]:scale(unit(current.translationM),maxFraction*Math.min(1,distance/(10*positionToleranceM)));
  const torque=angle<=angleToleranceRad?[0,0,0]:scale(unit(current.axisWorld),maxFraction*Math.min(1,angle/(10*angleToleranceRad)));
- return {status:'proposed',reason:null,forceFraction:force,torqueFraction:torque};
+ return {status:'proposed',reason:null,forceFraction:canonical(force),torqueFraction:canonical(torque)};
 }
 // Comparative summaries from local paired trials, retaining separate dimensions;
 // no ranking of different loads or material conditions and no global knowledge.

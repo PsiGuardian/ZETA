@@ -67,3 +67,33 @@ export class InventionLab{
  snapshot(){return copy({version:1,observer:this.#observer,objective:this.#goal,limit:this.#limit,rows:[...this.#rows.values()]});}
  static restore(s){check(s?.version===1&&Array.isArray(s.rows));const l=new InventionLab(s.observer,s.objective,{limit:s.limit});check(s.rows.length<=s.limit);let tick=-1;for(const raw of s.rows){const r=episode(raw);check(r.tick>=tick&&!l.#rows.has(r.outcomeId)&&(!r.teacher||r.teacher!==s.observer&&r.teacher.startsWith(s.observer.replace(/:human:[1-9][0-9]*$/,':human:'))));tick=r.tick;l.#rows.set(r.outcomeId,r);}return l;}
 }
+
+import {crossModalAnalogies} from './abstractio.mjs';
+// No activity catalog: operation labels come from observed patterns and local affordances.
+// The result is a proposal for a probe, not a physical action or demonstrated skill.
+export function activityHypotheses(history,tick,{limit=32}={}){
+ check(nat(limit)&&limit>0&&limit<=128);
+ const analogies=crossModalAnalogies(history,tick,{limit:128}),out=new Map(),byTarget=new Map();
+ const available=(subject,op)=>history.rows.some(r=>r.observer===history.observer&&r.tick===tick&&r.subject===subject&&r.kind==='affordance:'+op&&r.signals.some(s=>s.name==='available'&&s.unit==='boolean'&&s.value===1&&s.sigma===0));
+ const add=(target,ops,evidence,origin)=>{
+  const k=JSON.stringify([target,ops]);if(out.size>=limit||out.has(k))return;
+  out.set(k,{subject:target,operations:ops,evidence:[...new Set(evidence)],origin,status:'hypothesis-only',executionAuthorized:false});
+ };
+ for(const a of analogies){
+  if(!a.operation||!available(a.targetSubject,a.operation))continue;
+  const candidates=byTarget.get(a.targetSubject)??[];
+  candidates.push(a);byTarget.set(a.targetSubject,candidates);
+  add(a.targetSubject,[a.operation],[a.sourceId,a.targetId],'analogical-imitation');
+ }
+ for(const [target,rows] of byTarget)for(const a of rows)for(const b of rows){
+  if(a.operation===b.operation)continue;
+  add(target,[a.operation,b.operation],[a.sourceId,b.sourceId,a.targetId,b.targetId],'novel-composition');
+ }
+ return copy([...out.values()]);
+}
+export function chooseActivityHypothesis(history,tick,{curiosity,draw,limit=32}={}){
+ check(Number.isFinite(curiosity)&&curiosity>=0&&curiosity<=1&&Number.isFinite(draw)&&draw>=0&&draw<1);
+ if(draw>=curiosity)return null;
+ const candidates=activityHypotheses(history,tick,{limit});
+ return candidates.find(x=>x.origin==='novel-composition')??candidates[0]??null;
+}

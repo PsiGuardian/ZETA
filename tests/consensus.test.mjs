@@ -26,6 +26,7 @@ test('CONSENSUS independent next-barrier consent and changed goals',()=>{
  assert.throws(()=>consensusOfferEvent(p,C,5));
  assert.equal(reviewConsensus(h(B,[own(B,5,g(5,6))]),p,5,phys).status,'withdraw');
  assert.equal(reviewConsensus(h(C,[own(C,5,g(3,4))]),p,5,phys).status,'compatible');
+ assert.equal(reviewConsensus(h(C,[]),p,5,phys).status,'suspend');
 });
 test('CONSENSUS native session queries use local events and preserve private boundary',()=>{
  const sensor=({observer,tick})=>observer===A&&tick===0?[own(A,0,g(1,5)),present(A,B,0),objectiveExpressionEvent(A,B,0,g(2,4))]:[];

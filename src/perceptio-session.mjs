@@ -12,11 +12,11 @@ import {discoverConfigurations,compareConfigurations} from './configuratio.mjs';
 import {proposeConfiguration,respondConfiguration,reviewConfiguration} from './configuratio-consent.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
-import {InventionLab} from './inventio.mjs';
+import {InventionLab,activityHypotheses,chooseActivityHypothesis} from './inventio.mjs';
 import {assessKnowledge,prepareMetacognitiveForecast} from './metacognitio.mjs';
-import {ConceptMemory} from './abstractio.mjs';
+import {ConceptMemory,crossModalAnalogies} from './abstractio.mjs';
 import {EventMemory,publicIndividuals} from './perceptio-events.mjs';
-import {planProbe} from './experimentum.mjs';
+import {planProbe,nativeExperimentalGoal} from './experimentum.mjs';
 import {forecastAudit,prepareNativeForecast,settleNativeForecast,validateForecastTrials,onlineForecastAudit} from './praevisio.mjs';
 import {fuseIndependent} from './perceptio-beliefs.mjs';
 const requireValue=b=>{if(!b)throw new RangeError('PERCEPTIO session');};
@@ -169,6 +169,9 @@ export class PerceptioSession {
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
   return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning,relationalLearning,fidesArchive:relationalLearning?this.#fides.get(observer):null});
  }
+ crossModalAnalogies(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);return crossModalAnalogies(h,this.publicView().tick);}
+ activityHypotheses(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);return activityHypotheses(h,this.publicView().tick);}
+ activityProposal(observer,options){const c=this.#intentioContext(observer);if(c.policy.controlled||c.policy.busy||!Number.isFinite(c.physiology.energy)||nativeExperimentalGoal({energy:c.physiology.energy,vita:c.physiology}).deficit>65)return null;return chooseActivityHypothesis(c.h,c.tick,options);}
  consensusProposal(observer){const c=this.#intentioContext(observer);return proposeConsensus(c.h,c.tick,c.physiology,c.policy);}
  consensusResponses(observer){const c=this.#intentioContext(observer);return respondConsensus(c.h,c.tick,c.physiology,c.policy);}
  consensusReview(observer,proposal){const c=this.#intentioContext(observer);return reviewConsensus(c.h,proposal,c.tick,c.physiology,c.policy);}

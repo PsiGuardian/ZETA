@@ -21,7 +21,8 @@ function readGoal(signals){
 }
 export function objectiveExpressionEvent(observer,actor,tick,raw){
  check(sameWorld(observer,actor)&&nat(tick));const g=goal(raw);
- return {id:'goal:'+tick+':'+actorNumber(actor)+':'+g.subject+':'+g.metric+':'+g.unit,observer,subject:g.subject,kind:'consensus-goal',tick,signals:[signal('performer-id','native-id',actorNumber(actor)),...goalSignals(g)]};
+ const id='goal:'+tick+':'+actorNumber(actor)+':'+JSON.stringify([g.subject,g.metric,g.unit]);check(id.length<=256);
+ return {id,observer,subject:g.subject,kind:'consensus-goal',tick,signals:[signal('performer-id','native-id',actorNumber(actor)),...goalSignals(g)]};
 }
 function local(history,tick){
  check(identity(history?.observer)&&nat(tick)&&Array.isArray(history.rows)&&history.rows.length<=4096);
@@ -85,6 +86,8 @@ export function reviewConsensus(history,raw,tick,physiology,policy={}){
  const p=normalize(raw);check(p.participants.includes(history.observer)&&tick>=p.tick+1);
  const l=local(history,tick),state=availability(physiology,policy);
  if(state!=='available')return {status:'suspend',reason:state};
- if(!l.goals.some(x=>x.actor===history.observer&&contains(x.goal,p.goal)))return {status:'withdraw',reason:'local-goal-no-longer-compatible'};
+ const own=l.goals.filter(x=>x.actor===history.observer&&sameMetric(x.goal,p.goal));
+ if(!own.length)return {status:'suspend',reason:'local-goal-not-observed'};
+ if(!own.some(x=>contains(x.goal,p.goal)))return {status:'withdraw',reason:'local-goal-no-longer-compatible'};
  return {status:'compatible',reason:null};
 }

@@ -46,3 +46,24 @@ export function nativeConceptPreference(history,agent,{eligible}={}){
  const candidates=book.analogies(signals).filter(c=>eligible.includes(c.operation)).sort((a,b)=>b.distinctSubjects-a.distinctSubjects||cmp(a.operation,b.operation));
  const best=candidates[0];return best?{operation:best.operation,goal,evidence:best.evidence,bias:.12,transfer:'hypothesis-only'}:null;
 }
+
+// Cross-modal analogy compares explicitly shared feature dimensions only.
+// Interval overlap is compatibility, not identity, causality or a learned equivalence.
+import {localPatternObservations} from './perceptio-patterns.mjs';
+export function crossModalAnalogies(history,tick,{limit=32}={}){
+ check(nat(limit)&&limit>0&&limit<=128);
+ const rows=localPatternObservations(history,tick),past=rows.filter(r=>r.tick<tick).slice(-128),current=rows.filter(r=>r.tick===tick).slice(-32),out=[];
+ for(const target of current)for(const source of past){
+  if(source.modality===target.modality||source.subject===target.subject||source.features.length!==target.features.length)continue;
+  const matched=[];
+  for(const a of source.features){
+   const b=target.features.find(s=>s.name===a.name&&s.unit===a.unit);
+   if(!b||Math.max(a.value-a.sigma,b.value-b.sigma)>Math.min(a.value+a.sigma,b.value+b.sigma))break;
+   matched.push({name:a.name,unit:a.unit});
+  }
+  if(matched.length!==source.features.length)continue;
+  out.push({sourceId:source.id,targetId:target.id,sourceSubject:source.subject,targetSubject:target.subject,sourceModality:source.modality,targetModality:target.modality,operation:source.operation,performerId:source.performerId,matched,status:'hypothesis-only'});
+  if(out.length>=limit)return out;
+ }
+ return out;
+}

@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {initAuthority,prepareAuthority,applyAuthority,locomotionIntent,finishAuthority,assertAuthority} from '../src/auctoritas.mjs';
 import {ZetaEngine} from '../src/index.js';
 import {getPhysicsPort} from '../src/physics-port.js';
 import {CURRENT_WORLD_PROFILE as profile} from '../src/release.js';
@@ -18,3 +19,16 @@ if(getPhysicsPort()){
   const bad=batch(b,2);bad.rows.pop();const before=b.checkpoint();assert.throws(()=>b.stepWithExternalLocomotion(bad));assert.deepEqual(b.checkpoint(),before);
  });
 }
+
+test('exclusive receipt validation and checkpoint consistency are tested without a physics installation',()=>{
+ const a={id:1,cell:0,natura:{position:{x:1,z:1},visited:[0],activity:'explore',lastReceipt:null}},b={id:1,species:'bird',cell:0,natura:{position:{x:2,y:1,z:1},visited:[0],activity:'move',lastReceipt:null}};
+ const state={tick:0,agents:[a],fauna:{animals:[b]},metrics:{migrations:0},auctoritas:initAuthority()},c={locomotionAuthority:'external-v1',width:2,height:2},p={natura:{cellAt:()=>0},wildlife:{cellAt:()=>0,contains:()=>true}};
+ const batch={schema:1,worldId:'w',scope:'s',tick:0,revision:0,frame:'natura-world',rows:[{organismId:'w:human:1',actorId:'a',bodyId:'a-body',position:{x:1,z:1},command:null},{organismId:'w:animal:1',actorId:'b',bodyId:'b-body',position:{x:2,y:1,z:1},command:null}]};
+ assertAuthority(state,c);const before=structuredClone(state);assert.throws(()=>prepareAuthority(state,c,p,'w',{...batch,rows:batch.rows.slice(1)}));assert.deepEqual(state,before);
+ applyAuthority(state,prepareAuthority(state,c,p,'w',batch));const intent=locomotionIntent('w',1,'human',a,{x:2,z:1});finishAuthority(state,[intent]);state.tick++;assertAuthority(state,c);
+ const moved=structuredClone(batch);moved.tick=1;moved.revision=1;moved.rows[0].position.x=1.1;moved.rows[0].command={intentId:intent.id,admission:'admitted',commandId:'native-command',expectedRevision:0,status:'realized'};
+ const invalid=structuredClone(moved);invalid.rows[0].command.status='stationary';const saved=structuredClone(state);assert.throws(()=>prepareAuthority(state,c,p,'w',invalid));assert.deepEqual(state,saved);
+ const foreign=structuredClone(moved);foreign.rows[0].bodyId='b-body';assert.throws(()=>prepareAuthority(state,c,p,'w',foreign));assert.deepEqual(state,saved);
+ applyAuthority(state,prepareAuthority(state,c,p,'w',moved));finishAuthority(state,[]);state.tick++;assertAuthority(state,c);assert.equal(a.natura.position.x,1.1);assert.throws(()=>prepareAuthority(state,c,p,'w',moved));
+ const corrupt=structuredClone(state);corrupt.auctoritas.outcomes.find(r=>r.organismId==='w:human:1').position.x=9;assert.throws(()=>assertAuthority(corrupt,c));
+});

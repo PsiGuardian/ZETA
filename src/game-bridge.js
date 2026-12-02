@@ -1,5 +1,6 @@
 import {uniform} from './arithmetic.js';
 import {representationView} from './representation.mjs';
+import {biologicalEvents,biologicalChanges} from './biological-events.mjs';
 import {causaRates} from './causa.js';
 import {probabilities,INTERPRETATIO_MODELS} from './interpretatio.js';
 import {PHANTASIA_CHANNELS} from './phantasia.js';
@@ -117,6 +118,9 @@ export class ZetaGameBridge {
   // Trusted private policy input, never a public protocol command or representation field.
   privateMaterialPolicies(){const s=this.#engine.state,c=this.#engine.config;return s.agents.map(a=>({id:this.#worldId+':human:'+a.id,explore:uniform(c.seed,9104,s.tick,a.id,0)<a.curiosity,controlled:this.#forAgent(a.id).length>0}));}
   representation(){return representationView(this.observe(),{animalConceptions:this.#engine.state.fauna?.events??[]});}
+  // ZC-01 read-only lifecycle cursor; no inferred deaths or new save state.
+  biologicalEvents(afterTick=-1){const s=this.#engine.state;return biologicalEvents({worldId:this.#worldId,tick:s.tick,humanLineage:s.vita?.lineage??null,animalLineage:s.fauna?.lineage??null},afterTick);}
+  biologicalChanges(previousRepresentation){return biologicalChanges(previousRepresentation,this.representation());}
   checkpoint(){return copy({apiVersion:GAME_BRIDGE_VERSION,worldId:this.#worldId,engine:this.#engine.snapshot(),events:[...this.#events.values()]});}
   static restore(s,dependencies={}){
     keysOnly(s,['apiVersion','worldId','engine','events']);

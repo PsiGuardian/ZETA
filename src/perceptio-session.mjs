@@ -16,14 +16,14 @@ export class PerceptioSession {
  step(n=1){this.#bridge.step(n);this.#sync(this.publicView());return this.publicView();}
  // The native engine remains the decision owner. Capture happens before its next tick.
  stepAssociated(goal){requireValue(typeof this.#bridge.stepWithAssociations==='function');this.capture();this.#bridge.stepWithAssociations([...this.#memories.values()].map(m=>m.snapshot()),goal);const view=this.publicView();this.#sync(view);return view;}
- stepExperimental({predictive=false,strategic=false}={}){
-  requireValue(typeof predictive==='boolean'&&typeof strategic==='boolean');
+ stepExperimental({predictive=false,strategic=false,abstractive=false}={}){
+  requireValue(typeof predictive==='boolean'&&typeof strategic==='boolean'&&typeof abstractive==='boolean');
   requireValue(typeof this.#bridge.stepWithExperiments==='function');
   this.capture();
   const before=publicIndividuals(this.#bridge.observe());
   const prepared=new Map();
   if(predictive)for(const a of before.individuals){const m=this.#memories.get(a.id);if(m)prepared.set(a.id,prepareNativeForecast(m.snapshot(),a.physiology,before.tick));}
-  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic});
+  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic,abstractive});
   const after=publicIndividuals(observation);
   const old=new Map(before.individuals.map(a=>[a.id,a])),actions=new Map(observation.agents.map(a=>[observation.worldId+':human:'+a.id,a.action]));
   // Only an individual's own vital measurements; no audit provenance, hidden environment or other minds.
@@ -36,7 +36,8 @@ export class PerceptioSession {
    m.ingest({id:subject+':outcome',observer:a.id,subject,kind:'self-outcome:'+operation,tick:after.tick,signals:signals(a)});
    if(prepared.has(a.id)){const trial=settleNativeForecast(prepared.get(a.id),operation,a.physiology,after.tick);if(trial){const rows=this.#forecasts.get(a.id)??[];rows.push(trial);if(rows.length>this.#limit)rows.shift();this.#forecasts.set(a.id,rows);}}
   }
-  this.#sync(after);return after;
+  this.#sync(after);if(abstractive)for(const a of after.individuals){const h=this.#memories.get(a.id)?.snapshot();if(h)for(const metric of ['energy','hydration','rest','satiety'])if(Number.isFinite(a.physiology[metric]))this.#learnConcept(a.id,{metric,unit:'native-vital-point'},h,true);}
+  return after;
  }
  #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);for(const id of this.#forecasts.keys())if(!live.has(id))this.#forecasts.delete(id);for(const id of this.#concepts.keys())if(!live.has(id))this.#concepts.delete(id);}
  capture(){
@@ -60,7 +61,8 @@ export class PerceptioSession {
  onlineForecastReport(observer){this.#sync(this.publicView());return this.#forecasts.has(observer)?onlineForecastAudit(this.#forecasts.get(observer)):null;}
  forecastReport(observer,goal,options){const h=this.privateHistory(observer);requireValue(h);return forecastAudit(h,goal,options);}
  // Private concept learning; source is the observer's admitted history only.
- abstract(observer,goal){const h=this.privateHistory(observer);requireValue(h);const m=new ConceptMemory(observer,goal),key=JSON.stringify(m.snapshot().goal),books=this.#concepts.get(observer)??new Map();requireValue(books.has(key)||books.size<16);const book=books.get(key)??m;book.learn(h);books.set(key,book);this.#concepts.set(observer,books);return book.concepts();}
+ abstract(observer,goal){const h=this.privateHistory(observer);requireValue(h);return this.#learnConcept(observer,goal,h,false);}
+ #learnConcept(observer,goal,h,automatic){const m=new ConceptMemory(observer,goal),key=JSON.stringify(m.snapshot().goal),books=this.#concepts.get(observer)??new Map();if(automatic&&!books.has(key)&&books.size>=16)return [];requireValue(books.has(key)||books.size<16);const book=books.get(key)??m;book.learn(h);books.set(key,book);this.#concepts.set(observer,books);return automatic?[]:book.concepts();}
  analogies(observer,goal,signals){this.#sync(this.publicView());const key=JSON.stringify(new ConceptMemory(observer,goal).snapshot().goal);return this.#concepts.get(observer)?.get(key)?.analogies(signals)??[];}
  belief(observer,{subject,name,unit,eventIds,assumeIndependentStationary}={}){
   requireValue(assumeIndependentStationary===true&&Array.isArray(eventIds)&&eventIds.length>0&&new Set(eventIds).size===eventIds.length);

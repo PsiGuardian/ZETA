@@ -7,6 +7,7 @@ import {associations,proposeTrial} from './associatio.mjs';
 import {nativeProbe} from './experimentum.mjs';
 import {nativeForecastPreference} from './praevisio.mjs';
 import {nativeStrategy} from './strategia.mjs';
+import {nativeConceptPreference} from './abstractio.mjs';
 export * from './traditio.js';
 import {inquisitioPlan,inquiryBias} from './inquisitio.js';
 export * from './inquisitio.js';
@@ -185,13 +186,13 @@ export class ZetaEngine {
     for(const h of histories){const id=agents.get(h?.observer);if(id===undefined||rows.has(id)||!Array.isArray(h.rows)||h.rows.some(r=>!Number.isSafeInteger(r?.tick)||r.tick>s.tick))throw Error('ASSOCIATIO history');rows.set(id,associations(h,goal));}
     this._tick(null,rows);return this.summary();
   }
-  stepWithExperiments({worldId,histories,predictive=false,strategic=false}={}){
+  stepWithExperiments({worldId,histories,predictive=false,strategic=false,abstractive=false}={}){
     const s=this.state;if(s.tick>=this.config.maxTicks||typeof worldId!=='string'||!worldId||!Array.isArray(histories)||histories.length>s.agents.length)throw Error('EXPERIMENTUM step');
     const agents=new Map(s.agents.map(a=>[worldId+':human:'+a.id,a])),rows=new Map();
     for(const h of histories){const a=agents.get(h?.observer);if(!a||rows.has(a.id)||!Array.isArray(h.rows)||h.rows.some(r=>!Number.isSafeInteger(r?.tick)||r.tick>s.tick))throw Error('EXPERIMENTUM history');nativeProbe(h,a,{eligible:[],draw:0});rows.set(a.id,h);}
-    if(typeof predictive!=='boolean'||typeof strategic!=='boolean')throw Error('STRATEGIA mode');this._tick(null,null,rows,predictive,strategic);return this.summary();
+    if(typeof predictive!=='boolean'||typeof strategic!=='boolean'||typeof abstractive!=='boolean')throw Error('ABSTRACTIO mode');this._tick(null,null,rows,predictive,strategic,abstractive);return this.summary();
   }
-  _tick(motor=null,associationRows=null,experimentRows=null,predictive=false,strategic=false){
+  _tick(motor=null,associationRows=null,experimentRows=null,predictive=false,strategic=false,abstractive=false){
     const c=this.config,s=this.state,t=s.tick,m=s.metrics,epoch=Math.floor(t/c.period);
     if(this._epoch!==epoch){this._schedule=s.cells.map(x=>opportunity(c,epoch,x.id));this._epoch=epoch;}
     this._confluence?.begin(s);
@@ -236,6 +237,8 @@ export class ZetaEngine {
       if(strategy){const i=ACTIONS.indexOf(strategy.operation);scores[i]+=strategy.bias;if(trace)withoutOpportunity[i]+=strategy.bias;}
       const forecast=predictive&&!strategy&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeForecastPreference(experimentRows.get(a.id),a,{tick:t,eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)]))}):null;
       if(forecast){const i=ACTIONS.indexOf(forecast.operation);scores[i]+=forecast.bias;if(trace)withoutOpportunity[i]+=forecast.bias;}
+      const concept=abstractive&&!strategy&&!forecast&&!experiment&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeConceptPreference(experimentRows.get(a.id),a,{eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)]))}):null;
+      if(concept){const i=ACTIONS.indexOf(concept.operation);scores[i]+=concept.bias;if(trace)withoutOpportunity[i]+=concept.bias;}
       let chosen=0,best=-Infinity;for(let i=0;i<scores.length;i++){const value=scores[i]+rand(10+i)*.85;if(value>best){best=value;chosen=i;}}
       const baseline=chosen;
       if(proposal&&Number.isFinite(scores[proposal.index])&&scores[proposal.index]+rand(10+proposal.index)*.85+proposal.bias>best){chosen=proposal.index;}
@@ -253,6 +256,7 @@ export class ZetaEngine {
       const visible=accessibleTokens(available,influence?.get('material-visibility')??0,k=>rand(200+k));
       const observed=visible[Math.floor(rand(32)*visible.length)];
       const known=a.knowledge.slice(),accessible=accessibleTokens(known,influence?.get('memory-access')??0,k=>rand(100+k)),one=accessible[Math.floor(rand(33)*accessible.length)],two=accessible[Math.floor(rand(34)*accessible.length)];
+      if(trace&&concept)this.lastTrace.abstractio={operation:concept.operation,goal:concept.goal,evidence:concept.evidence,bias:concept.bias,selected:ACTIONS[chosen]===concept.operation};
       if(trace&&strategy)this.lastTrace.strategia={operation:strategy.operation,metric:strategy.metric,steps:strategy.steps.map(x=>x.operation),bias:strategy.bias,selected:ACTIONS[chosen]===strategy.operation};
       if(trace&&forecast)this.lastTrace.praevisio={operation:forecast.operation,probability:forecast.probability,bias:forecast.bias,selected:ACTIONS[chosen]===forecast.operation};
       if(trace&&experiment)this.lastTrace.experimentum={operation:experiment.operation,goal:experiment.goal,informationGainBits:experiment.informationGainBits,bias:experiment.bias,selected:ACTIONS[chosen]===experiment.operation};

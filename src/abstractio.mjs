@@ -1,3 +1,4 @@
+import {nativeExperimentalGoal} from './experimentum.mjs';
 // ABSTRACTIO: individual empirical concepts, no object ontology or causal oracle.
 import {associations} from './associatio.mjs';
 import {EventMemory} from './perceptio-events.mjs';
@@ -32,4 +33,16 @@ export class ConceptMemory{
  analogies(signals){const q=features(signals);return this.concepts().filter(c=>c.status==='tentative'&&c.properties.length>0&&c.properties.every(b=>q.some(s=>s.name===b.name&&s.unit===b.unit&&s.min>=b.min&&s.max<=b.max))).map(c=>({...c,transfer:'hypothesis-only'}));}
  snapshot(){return structuredClone({version:1,observer:this.#observer,goal:this.#goal,limit:this.#limit,rows:[...this.#rows.values()]});}
  static restore(s){check(s?.version===1&&Array.isArray(s.rows));const m=new ConceptMemory(s.observer,s.goal,{limit:s.limit});check(s.rows.length<=s.limit);let last=-1;for(const raw of s.rows){const r=normalizeEpisode(raw);check(r.tick>=last&&!m.#rows.has(r.id));last=r.tick;m.#rows.set(r.id,r);}return m;}
+}
+
+// The native policy uses only the currently admitted personal history, not a global ontology.
+export function nativeConceptPreference(history,agent,{eligible}={}){
+ check(Array.isArray(eligible)&&Array.from(eligible).every(id));
+ const goal=nativeExperimentalGoal(agent);
+ if(agent.energy<35||goal.deficit>65)return null;
+ const fields={energy:agent.energy,hydration:agent.vita?.hydration,rest:agent.vita?.rest,satiety:agent.vita?.satiety};
+ const signals=Object.keys(fields).filter(k=>k!==goal.metric&&Number.isFinite(fields[k])).map(name=>({name,unit:'native-vital-point',value:Math.round(fields[name]),sigma:.5}));
+ const book=new ConceptMemory(history.observer,goal);book.learn(history);
+ const candidates=book.analogies(signals).filter(c=>eligible.includes(c.operation)).sort((a,b)=>b.distinctSubjects-a.distinctSubjects||cmp(a.operation,b.operation));
+ const best=candidates[0];return best?{operation:best.operation,goal,evidence:best.evidence,bias:.12,transfer:'hypothesis-only'}:null;
 }

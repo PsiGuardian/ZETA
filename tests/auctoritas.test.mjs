@@ -32,3 +32,8 @@ test('exclusive receipt validation and checkpoint consistency are tested without
  applyAuthority(state,prepareAuthority(state,c,p,'w',moved));finishAuthority(state,[]);state.tick++;assertAuthority(state,c);assert.equal(a.natura.position.x,1.1);assert.throws(()=>prepareAuthority(state,c,p,'w',moved));
  const corrupt=structuredClone(state);corrupt.auctoritas.outcomes.find(r=>r.organismId==='w:human:1').position.x=9;assert.throws(()=>assertAuthority(corrupt,c));
 });
+
+test('external acquisition-only profile is opt-in and requires exclusive locomotion',()=>{
+ assert.throws(()=>new ZetaEngine({subsistenceAuthority:'external-acquisition-v1'}),/ASSIMILATIO/);
+ assert.throws(()=>new ZetaEngine({...config,subsistenceAuthority:'unknown'}),/ASSIMILATIO/);
+});

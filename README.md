@@ -1,6 +1,6 @@
 # ZETA Evolution Framework — 1.28.0
 
-**METABOLICA / HOMEOSTASIS — version candidate autonome.**
+**METABOLICA / HOMEOSTASIS / TRADITIO VITALIS — version candidate autonome.**
 
 ZETA possède la décision, la cognition, la biologie et l'apprentissage ; HYDROS reste l'autorité physique, MORPHOS la représentation et COUPLING la coordination. Aucun fournisseur physique embarqué.
 
@@ -15,7 +15,7 @@ ZETA possède la décision, la cognition, la biologie et l'apprentissage ; HYDRO
 | HOMEOSTASIS / REGULATIO | Observations régionales, prévisions, mémoire bornée et associations de réponse | Pas de régulation physique intégrale ni d'apprentissage causal qualifiés |
 | MAINTENTIO / PERENNITAS | Agenda récurrent, continuité des intentions et prévention des saturations | Exécution physique, choix des sites et transmission à qualifier |
 
-Qualification autonome HOMEOSTASIS : [261/261 tests](https://github.com/PsiGuardian/ZETA/actions/runs/46962744126). REGULATIO : [265/265](https://github.com/PsiGuardian/ZETA/actions/runs/46963718869). MAINTENTIO : [267/267](https://github.com/PsiGuardian/ZETA/actions/runs/46964170337). PERENNITAS : [273/273](https://github.com/PsiGuardian/ZETA/actions/runs/46967203363). SUSTENTATIO : nouvelle CI à qualifier. Profils historiques, AETAS et versions des simulations inchangés. Aucun déploiement ARKHÉ ni release stable annoncé.
+Qualification autonome HOMEOSTASIS : [261/261 tests](https://github.com/PsiGuardian/ZETA/actions/runs/46962744126). REGULATIO : [265/265](https://github.com/PsiGuardian/ZETA/actions/runs/46963718869). MAINTENTIO : [267/267](https://github.com/PsiGuardian/ZETA/actions/runs/46964170337). PERENNITAS : [273/273](https://github.com/PsiGuardian/ZETA/actions/runs/46967203363). SUSTENTATIO : [279/279](https://github.com/PsiGuardian/ZETA/actions/runs/46968427198). TRADITIO VITALIS : CI à qualifier. Profils historiques, AETAS et versions des simulations inchangés. Aucun déploiement ARKHÉ ni release stable annoncé.
 
 ## Démarrage
 
@@ -27,7 +27,7 @@ npm run serve
 
 Les tests autonomes ne nécessitent pas HYDROS. Les tests physiques `npm run test:all` exigent un fournisseur injecté conforme. La version autonome est déclarée dans `release-manifest.json` ; `node tools/release.mjs --write` régénère `src/release.js` après mise à jour cohérente de `package.json`. Le workspace historique est un instantané distinct.
 
-Contrats : [ZC](docs/ZC-contract-candidate.md), [AUCTORITAS](docs/AUCTORITAS-candidate.md), [METABOLICA](docs/METABOLICA-candidate.md), [HOMEOSTASIS](docs/HOMEOSTASIS-candidate.md), [REGULATIO](docs/REGULATIO-candidate.md), [MAINTENTIO](docs/MAINTENTIO-candidate.md), [PERENNITAS](docs/PERENNITAS-candidate.md), [SUSTENTATIO](docs/SUSTENTATIO-candidate.md).
+Contrats : [ZC](docs/ZC-contract-candidate.md), [AUCTORITAS](docs/AUCTORITAS-candidate.md), [METABOLICA](docs/METABOLICA-candidate.md), [HOMEOSTASIS](docs/HOMEOSTASIS-candidate.md), [REGULATIO](docs/REGULATIO-candidate.md), [MAINTENTIO](docs/MAINTENTIO-candidate.md), [PERENNITAS](docs/PERENNITAS-candidate.md), [SUSTENTATIO](docs/SUSTENTATIO-candidate.md), [TRADITIO VITALIS](docs/TRADITIO-VITALIS-candidate.md).
 
 <details>
 <summary>Historique du README (versions antérieures)</summary>

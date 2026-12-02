@@ -1,3 +1,4 @@
+import {updateVitalTradition} from './traditio-vitalis.mjs';
 import {updateSustentatio,assertSustentatio} from './sustentatio.mjs';
 import {updatePerennitas,assertPerennitas} from './perennitas.mjs';
 import {maintenanceFeedback} from './maintentio.mjs';
@@ -75,5 +76,6 @@ export function receiveMetabolicFeedback(previous,feedback,{scope,tick,revision,
  if(previous?.regulation||observations.some(v=>v.homeostasis)){result.regulation=updateRegulatio(previous?.regulation??null,result);assertRegulatio(result.regulation,result);}
  if(result.regulation){result.maintenance=maintenanceFeedback(result);result.perennitas=updatePerennitas(previous?.perennitas??null,result);assertPerennitas(result.perennitas,result);}
  if(feedback.resources!==undefined||previous?.sustentatio){check(result.perennitas);result.sustentatio=updateSustentatio(previous?.sustentatio??null,result,feedback.resources??[],bindings);assertSustentatio(result.sustentatio,result,bindings);}
+ if(feedback.vitalExchanges!==undefined||previous?.vitalTradition){check(result.sustentatio);result.vitalTradition=updateVitalTradition(previous,result,feedback.vitalExchanges??[]);}
  return result;
 }

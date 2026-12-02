@@ -1,3 +1,4 @@
+import {assertVitalTradition} from './traditio-vitalis.mjs';
 import {assertSustentatio} from './sustentatio.mjs';
 import {assertPerennitas} from './perennitas.mjs';
 import {maintenanceFeedback} from './maintentio.mjs';
@@ -86,5 +87,6 @@ export function assertAuthority(s,c){
   if(m.maintenance!==undefined)check(m.regulation!==undefined&&JSON.stringify(m.maintenance)===JSON.stringify(maintenanceFeedback(m)));
   if(m.perennitas!==undefined){check(m.maintenance!==undefined);assertPerennitas(m.perennitas,m);}
   if(m.sustentatio!==undefined){check(m.perennitas!==undefined);assertSustentatio(m.sustentatio,m,x.outcomes);}
+  if(m.vitalTradition!==undefined){check(m.sustentatio!==undefined);assertVitalTradition(m.vitalTradition,m);}
  }
 }

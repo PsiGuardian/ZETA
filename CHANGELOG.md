@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.25.0 — METACOGNITIO
+
+Evaluation individuelle des connaissances, contre-exemples, erreurs des prévisions figées, arbitrage exploration/exploitation/vérification, choix révisable de demi-vie, boucle native et mémoire privée persistante. [CI candidat 200/200](https://github.com/PsiGuardian/ZETA/actions/runs/46849571744). Profils historiques et AETAS conservés.
+
 ## 1.24.0 — ABSTRACTIO
 
 Concepts individuels formés par expériences personnelles, classification par propriétés et unités, analogies conditionnelles, contre-exemples, mémoire privée persistante et préférence native opt-in. [CI candidat 194/194](https://github.com/PsiGuardian/ZETA/actions/runs/46847186318). Pas de nouvelle loi physique, catalogue matériel ou transfert social automatique ; profils historiques et AETAS conservés.

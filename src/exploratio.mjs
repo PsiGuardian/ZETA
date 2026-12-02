@@ -9,7 +9,18 @@ const sort=(a,b)=>a.tick-b.tick||order(a.id,b.id);
 const sig=(name,unit,value,sigma=0)=>({name,unit,value,sigma});
 const pattern=r=>typeof r?.kind==='string'&&r.kind.startsWith('pattern:');
 const outcome=r=>r?.kind==='exploration-outcome';
-export const isExplorationEvent=r=>pattern(r)||outcome(r);
+const appraisal=r=>r?.kind==='exploration-appraisal';
+export const isExplorationEvent=r=>pattern(r)||outcome(r)||appraisal(r);
+export function behavioralAppraisalEvent({observer,trialId,tick,context,choice}){
+ check(typeof observer==='string'&&observer.length>0&&observer.length<=256&&/^exploration:[0-9]+$/.test(trialId)&&nat(tick)&&['discretionary','vital'].includes(context)&&['renew','avoid','indifferent'].includes(choice));
+ return {id:trialId+':appraisal',observer,subject:trialId,kind:'exploration-appraisal',tick,signals:[sig('context:'+context,'label',1),sig('choice:'+choice,'label',1)]};
+}
+function readAppraisal(r,observer){
+ check(appraisal(r)&&r.observer===observer&&Array.isArray(r.signals));
+ const label=k=>{const a=r.signals.filter(s=>s.name.startsWith(k+':')&&s.unit==='label'&&s.sigma===0&&s.value===1);check(a.length===1);return a[0].name.slice(k.length+1);};
+ const x={observer,trialId:r.subject,tick:r.tick,context:label('context'),choice:label('choice')};
+ check(eq(r,behavioralAppraisalEvent(x)));return x;
+}
 const key=c=>JSON.stringify([c.subject,c.steps]);
 // The sensor supplies one explicitly available parameter interval per operation
 // and target. This is a local observation, not an admission or execution permit.
@@ -91,6 +102,7 @@ export function assertExploration(a,observer,tick){
   const seen=new Set();for(const r of t.affordances){check(r.observer===observer&&r.tick===t.tick&&!seen.has(r.id)&&parameterEvidence(r));seen.add(r.id);}
   check(candidates(a,t.affordances,t.tick).some(c=>eq(c,t.proposal)));
   if(t.outcome!==null){const x=readOutcome(t.outcome,observer);check(x.trialId===t.id&&x.tick>t.tick&&x.tick<=tick&&!evidence.has(x.evidenceId));evidence.add(x.evidenceId);}
+  if(t.appraisal!==undefined){const v=readAppraisal(t.appraisal,observer);check(t.outcome!==null&&v.trialId===t.id&&v.tick>t.outcome.tick&&v.tick<=tick);}
  }
  return true;
 }
@@ -108,6 +120,7 @@ export function updateExploration(previous,observer,events,tick){
   const x=readOutcome(r,observer);check(x.tick===tick);
   const t=a.trials.find(t=>t.id===x.trialId);check(t&&t.outcome===null&&t.tick<tick);t.outcome=copy(r);
  }
+ for(const r of events.filter(appraisal)){const x=readAppraisal(r,observer);check(x.tick===tick);const t=a.trials.find(t=>t.id===x.trialId);check(t&&t.outcome!==null&&t.outcome.tick<tick&&t.appraisal===undefined);t.appraisal=copy(r);}
  assertExploration(a,observer,tick);return a;
 }
 // Opening is explicit: the session guard checks the agent's available state.
@@ -120,7 +133,17 @@ export function openExploration(archive,history,tick,{curiosity,draw}={}){
  const novel=candidates(archive,affordances,tick).filter(c=>!known.has(key(c)));
  if(!novel.length)return {archive:copy(archive),trial:null};
  const proposal=novel[Math.min(novel.length-1,Math.floor(draw/curiosity*novel.length))];
- const trial={id:'exploration:'+tick,tick,proposal,affordances,outcome:null};
+ return registerExplorationCandidate(archive,history,tick,proposal);
+}
+// Allows a previously tried candidate to be proposed again, without bypassing
+// current affordances or the single trial per observer/tick boundary.
+export function registerExplorationCandidate(archive,history,tick,proposal){
+ check(archive?.observer===history?.observer&&nat(tick));
+ assertExploration(archive,history.observer,tick);
+ if(archive.trials.some(t=>t.tick===tick))return {archive:copy(archive),trial:null};
+ const affordances=currentAffordances(history,tick);
+ check(candidates(archive,affordances,tick).some(c=>eq(c,proposal)));
+ const trial={id:'exploration:'+tick,tick,proposal:copy(proposal),affordances,outcome:null};
  const next={...copy(archive),trials:[...copy(archive.trials),trial]};assertExploration(next,history.observer,tick);
  return {archive:next,trial:copy(trial)};
 }
@@ -129,6 +152,6 @@ export function explorationReport(archive,tick){
  return archive.trials.map(t=>{
   const x=t.outcome?readOutcome(t.outcome,archive.observer):null;
   const delta=x?x.after-x.before:null,uncertainty=x?x.beforeSigma+x.afterSigma:null;
-  return {id:t.id,tick:t.tick,proposal:copy(t.proposal),status:x?'observed':'unobserved',outcome:x?{...x,delta,interval:[delta-uncertainty,delta+uncertainty]}:null};
+  return {id:t.id,tick:t.tick,proposal:copy(t.proposal),status:x?'observed':'unobserved',...(t.appraisal?{appraisal:readAppraisal(t.appraisal,archive.observer)}:{}),outcome:x?{...x,delta,interval:[delta-uncertainty,delta+uncertainty]}:null};
  });
 }

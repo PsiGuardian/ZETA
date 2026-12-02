@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: relative growth alone is not a qualifying trajectory
+ok 1 - relative growth alone is not a qualifying trajectory
+  ---
+  duration_ms: 0.754606
+  type: 'test'
+  ...
+# Subtest: sustained exceptional growth and fixed-reference confirmation are separate
+ok 2 - sustained exceptional growth and fixed-reference confirmation are separate
+  ---
+  duration_ms: 4.381996
+  type: 'test'
+  ...
+# Subtest: graph separation and cell isolation distinct; baseline peers remain fixed
+ok 3 - graph separation and cell isolation distinct; baseline peers remain fixed
+  ---
+  duration_ms: 1.135583
+  type: 'test'
+  ...
+# Subtest: death on an exposed tick retains terminal and last living measurements
+ok 4 - death on an exposed tick retains terminal and last living measurements
+  ---
+  duration_ms: 1.815175
+  type: 'test'
+  ...
+# Subtest: baseline cannot be reset; history bounded and detached
+ok 5 - baseline cannot be reset; history bounded and detached
+  ---
+  duration_ms: 11.391782
+  type: 'test'
+  ...
+# Subtest: activation is prospective and requires Evolution; rejects active Psi
+ok 6 - activation is prospective and requires Evolution; rejects active Psi
+  ---
+  duration_ms: 3.429396
+  type: 'test'
+  ...
+# Subtest: automatic prospective enrollment, idempotent emission and cancellation without exposure
+ok 7 - automatic prospective enrollment, idempotent emission and cancellation without exposure
+  ---
+  duration_ms: 13.659302
+  type: 'test'
+  ...
+# Subtest: all nine modes passive under Psi with previous modules enabled
+ok 8 - all nine modes passive under Psi with previous modules enabled
+  ---
+  duration_ms: 997.588892
+  type: 'test'
+  ...
+# Subtest: save continuation preserves cohort, including deaths and new emissions
+ok 9 - save continuation preserves cohort, including deaths and new emissions
+  ---
+  duration_ms: 141.511492
+  type: 'test'
+  ...
+# Subtest: tampered history and duplicate target rejected
+ok 10 - tampered history and duplicate target rejected
+  ---
+  duration_ms: 5.669353
+  type: 'test'
+  ...
+# Subtest: counterfactual enrolls matched target in both branches, leaves source untouched
+ok 11 - counterfactual enrolls matched target in both branches, leaves source untouched
+  ---
+  duration_ms: 59.803422
+  type: 'test'
+  ...
+# Subtest: SDK journal includes activation and explicit enrollment, replays active Psi
+ok 12 - SDK journal includes activation and explicit enrollment, replays active Psi
+  ---
+  duration_ms: 64.561121
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1408.755631

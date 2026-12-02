@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {newResilience,assertResilience,observeResilience,rememberResilienceAction,resilienceBias} from '../src/resilientia.js';
+test('RESILIENTIA no prior preference; comparative learning and exclusion of forced action',()=>{const r=newResilience();for(let i=0;i<6;i++)assert.equal(resilienceBias(r,i),0);for(let n=0;n<3;n++){rememberResilienceAction(r,5,true);observeResilience(r,.5,.1);rememberResilienceAction(r,1,true);observeResilience(r,.1,.4);}assert.ok(resilienceBias(r,5)>0);assert.ok(resilienceBias(r,1)<0);const old=structuredClone(r);rememberResilienceAction(r,5,false);observeResilience(r,1,0);assert.deepEqual(r,old);r.counts[0]=65;assert.throws(()=>assertResilience(r));});

@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {echoBegin,echoFinish,assertEcho,probabilities,preferred,ZetaEngine} from '../src/index.js';
+const agent=(id,cell=0)=>({id,cell,energy:90,age:30,maxAge:200,curiosity:1,sociability:1});
+const plan=(a,action,peer=null)=>({a,action,peer});
+const run=(s,plans,manual=null)=>{echoFinish(s,plans,echoBegin(s),new Set(plans.map(p=>p.a.id)),null,manual);s.tick++;assertEcho(s,{echo:'echo-v5',width:2,height:2});};
+const setup=()=>{const a=agent(1),b=agent(2),s={tick:0,nextId:3,agents:[a,b]};a.phantasia={stimuli:[{kind:'visual'}]};run(s,[plan(a,'rest')]);delete a.phantasia;return {a,b,s};};
+test('INTERPRETATIO competing predictions change with actual positive and negative observations',()=>{const {a,s}=setup();const r=()=>a.echo[0].inquiry;assert.deepEqual(probabilities(r()),[1/3,1/3,1/3]);a.phantasia={stimuli:[{kind:'visual'}]};run(s,[plan(a,'experiment')]);assert.equal(preferred(r()),'local');delete a.phantasia;a.cell=1;run(s,[plan(a,'experiment')]);assert.deepEqual(r().counts,[1,0,0,1]);assert.equal(preferred(r()),'local');});
+test('INTERPRETATIO no action or manual experiment is not a trial',()=>{const {a,s}=setup();run(s,[plan(a,'rest')]);run(s,[plan(a,'experiment')],{agentId:1});assert.deepEqual(a.echo[0].inquiry.counts,[0,0,0,0]);run(s,[plan(a,'experiment')]);assert.equal(preferred(a.echo[0].inquiry),'sporadic');});
+test('INTERPRETATIO peer comparison never imports evidence and does not reveal source',()=>{const {a,b,s}=setup();run(s,[plan(b,'communicate',a)]);run(s,[plan(a,'experiment')]);run(s,[plan(b,'communicate',a)]);assert.deepEqual(b.echo[0].inquiry.counts,[0,0,0,0]);assert.equal(b.echo[0].inquiry.comparison.model,'sporadic');assert.deepEqual(b.echo[0].inquiry.comparison.counts,[0,1,0,0]);assert.equal(b.echo[0].inquiry.comparison.peer,1);assert.ok(!('source' in b.echo[0]));});
+test('INTERPRETATIO incompatible profile is rejected',()=>{assert.throws(()=>new ZetaEngine({echo:'echo-v1'}),/ECHO/);const e=new ZetaEngine({echo:'echo-v5'});const s=e.snapshot();s.version='1.10.0';assert.throws(()=>ZetaEngine.restore(s),/ECHO/);});
+test('INTERPRETATIO forged evidence is rejected',()=>{const {a,s}=setup();a.echo[0].inquiry.counts=[99,0,0,0];assert.throws(()=>assertEcho(s,{echo:'echo-v5',width:2,height:2}),/INTERPRETATIO/);});

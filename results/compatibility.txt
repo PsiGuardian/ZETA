@@ -1,0 +1,1 @@
+72 exact checkpoints vs v0.4.0 source, 9 modes x 2 seeds x 4 checkpoints; old entropy checkpoints restored exactly.

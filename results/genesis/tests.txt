@@ -1,0 +1,98 @@
+
+> zeta-evolution-framework@0.1.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: prime stream excludes 7 and contains only primes
+ok 1 - prime stream excludes 7 and contains only primes
+  ---
+  duration_ms: 5.602379
+  type: 'test'
+  ...
+# Subtest: field normalized and bounded
+ok 2 - field normalized and bounded
+  ---
+  duration_ms: 2.157611
+  type: 'test'
+  ...
+# Subtest: keyed RNG deterministic and bounded
+ok 3 - keyed RNG deterministic and bounded
+  ---
+  duration_ms: 1.50527
+  type: 'test'
+  ...
+# Subtest: same count and legal window in all modes; prime and zeta share categories
+ok 4 - same count and legal window in all modes; prime and zeta share categories
+  ---
+  duration_ms: 11.073978
+  type: 'test'
+  ...
+# Subtest: beta zero gives identical prime and zeta schedule
+ok 5 - beta zero gives identical prime and zeta schedule
+  ---
+  duration_ms: 2.718298
+  type: 'test'
+  ...
+# Subtest: initial world independent of mode
+ok 6 - initial world independent of mode
+  ---
+  duration_ms: 0.931003
+  type: 'test'
+  ...
+# Subtest: fixed seed reproducibility and batching
+ok 7 - fixed seed reproducibility and batching
+  ---
+  duration_ms: 75.630336
+  type: 'test'
+  ...
+# Subtest: snapshot restart in middle of epoch
+ok 8 - snapshot restart in middle of epoch
+  ---
+  duration_ms: 101.197664
+  type: 'test'
+  ...
+# Subtest: snapshot isolated from live state
+ok 9 - snapshot isolated from live state
+  ---
+  duration_ms: 1.12546
+  type: 'test'
+  ...
+# Subtest: invariants, same opportunity budget at completed epochs, demographic ledger
+ok 10 - invariants, same opportunity budget at completed epochs, demographic ledger
+  ---
+  duration_ms: 296.978193
+  type: 'test'
+  ...
+# Subtest: beta zero simulation equals prime state
+ok 11 - beta zero simulation equals prime state
+  ---
+  duration_ms: 117.173859
+  type: 'test'
+  ...
+# Subtest: influence scoped, bounded, expires, persists through snapshot
+ok 12 - influence scoped, bounded, expires, persists through snapshot
+  ---
+  duration_ms: 7.042466
+  type: 'test'
+  ...
+# Subtest: population cap, tiny world, empty world remains valid
+ok 13 - population cap, tiny world, empty world remains valid
+  ---
+  duration_ms: 8.353499
+  type: 'test'
+  ...
+# Subtest: config validation and tick bounds
+ok 14 - config validation and tick bounds
+  ---
+  duration_ms: 0.326521
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 710.275429

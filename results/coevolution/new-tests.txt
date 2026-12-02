@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: Price separates survival, fertility and transmission with integer identity
+ok 1 - Price separates survival, fertility and transmission with integer identity
+  ---
+  duration_ms: 1.763906
+  type: 'test'
+  ...
+# Subtest: Price nonzero mutation and fertility, parent need not survive
+ok 2 - Price nonzero mutation and fertility, parent need not survive
+  ---
+  duration_ms: 0.149127
+  type: 'test'
+  ...
+# Subtest: extinction and empty transitions have undefined Price, not zero change
+ok 3 - extinction and empty transitions have undefined Price, not zero change
+  ---
+  duration_ms: 0.451127
+  type: 'test'
+  ...
+# Subtest: reject duplicate identity and somatic mutation
+ok 4 - reject duplicate identity and somatic mutation
+  ---
+  duration_ms: 0.130702
+  type: 'test'
+  ...
+# Subtest: niche is constructed by events, persists after departure, decays without events
+ok 5 - niche is constructed by events, persists after departure, decays without events
+  ---
+  duration_ms: 1.583787
+  type: 'test'
+  ...
+# Subtest: coupled response depends on inherited trait; infeasible actions stay infeasible
+ok 6 - coupled response depends on inherited trait; infeasible actions stay infeasible
+  ---
+  duration_ms: 0.464924
+  type: 'test'
+  ...
+# Subtest: metabolic investment is bounded by available abstract energy, observe costs zero
+ok 7 - metabolic investment is bounded by available abstract energy, observe costs zero
+  ---
+  duration_ms: 0.33021
+  type: 'test'
+  ...
+# Subtest: child inherits bounded mutation rather than niche or acquired traits
+ok 8 - child inherits bounded mutation rather than niche or acquired traits
+  ---
+  duration_ms: 2.248186
+  type: 'test'
+  ...
+# Subtest: observe is exactly passive with existing modules active in all nine modes
+ok 9 - observe is exactly passive with existing modules active in all nine modes
+  ---
+  duration_ms: 760.630748
+  type: 'test'
+  ...
+# Subtest: active checkpoints deterministic continuation across all policies
+ok 10 - active checkpoints deterministic continuation across all policies
+  ---
+  duration_ms: 260.211045
+  type: 'test'
+  ...
+# Subtest: late activation is prospective and histories bounded
+ok 11 - late activation is prospective and histories bounded
+  ---
+  duration_ms: 27.798211
+  type: 'test'
+  ...
+# Subtest: tampered exact Price row and trait rejected
+ok 12 - tampered exact Price row and trait rejected
+  ---
+  duration_ms: 2.509007
+  type: 'test'
+  ...
+# Subtest: public SDK journal replay and counterfactual with COEVOLUTION
+ok 13 - public SDK journal replay and counterfactual with COEVOLUTION
+  ---
+  duration_ms: 47.11118
+  type: 'test'
+  ...
+# Subtest: policy fixed and reports detached
+ok 14 - policy fixed and reports detached
+  ---
+  duration_ms: 0.353304
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1242.458291

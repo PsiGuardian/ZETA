@@ -1,0 +1,1 @@
+72/72 exact checkpoints against 0.5.0: legacy state, config and ENTROPY; MATTER enabled; 2 seeds × 9 modes × 4 observations.

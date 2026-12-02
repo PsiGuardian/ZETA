@@ -1,0 +1,1 @@
+Chromium: navigation blocked by administrator. Browser set_content with exact source modules rewritten to data URLs, CSS inline. Initial load, adaptive +100 ticks, off reset, random reset +100 ticks, no page errors verified. HTTP navigation not tested.

@@ -1,0 +1,66 @@
+
+> zeta-evolution-framework@1.4.0 institution
+> node examples/institution-benchmark.js 4 256 results/institution
+
+{
+  "observe": {
+    "runs": 12,
+    "cooperations": 132,
+    "transmissions": 94,
+    "attempts": 191,
+    "gifts": 114,
+    "energyTransferred": 293.2243293337862,
+    "formed": 4,
+    "dissolved": 4,
+    "founderTurnovers": 0,
+    "opportunities": 27,
+    "memberCooperations": 1,
+    "groupTicks": 6,
+    "memberTicks": 32,
+    "languageRounds": 451,
+    "languageCorrect": 133,
+    "meanPopulation": 14.666666666666666,
+    "meanGroups": 0.001953125,
+    "maxAge": 1
+  },
+  "random-control": {
+    "runs": 12,
+    "cooperations": 134,
+    "transmissions": 97,
+    "attempts": 194,
+    "gifts": 114,
+    "energyTransferred": 287.54740236403893,
+    "formed": 4,
+    "dissolved": 4,
+    "founderTurnovers": 0,
+    "opportunities": 29,
+    "memberCooperations": 5,
+    "groupTicks": 6,
+    "memberTicks": 34,
+    "languageRounds": 450,
+    "languageCorrect": 137,
+    "meanPopulation": 14.166666666666666,
+    "meanGroups": 0.001953125,
+    "maxAge": 1
+  },
+  "active": {
+    "runs": 12,
+    "cooperations": 134,
+    "transmissions": 94,
+    "attempts": 194,
+    "gifts": 114,
+    "energyTransferred": 290.08739957868363,
+    "formed": 4,
+    "dissolved": 4,
+    "founderTurnovers": 0,
+    "opportunities": 28,
+    "memberCooperations": 4,
+    "groupTicks": 6,
+    "memberTicks": 33,
+    "languageRounds": 444,
+    "languageCorrect": 132,
+    "meanPopulation": 14.25,
+    "meanGroups": 0.001953125,
+    "maxAge": 1
+  }
+}

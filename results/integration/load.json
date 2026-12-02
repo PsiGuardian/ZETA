@@ -1,0 +1,72 @@
+{
+  "node": "v22.16.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "seed": 27,
+  "rows": [
+    {
+      "label": "small-long",
+      "config": {
+        "initialPopulation": 24,
+        "maxPopulation": 60,
+        "width": 3,
+        "height": 3
+      },
+      "ticks": 20000,
+      "monitors": false,
+      "initializationMs": 1.5411670000000015,
+      "elapsedMs": 1446.561312,
+      "ticksPerSecond": 13825.891674337823,
+      "p95BatchMs": 1.9792209999999955,
+      "finalPopulation": 16,
+      "peakSampledPopulation": 43,
+      "checkpointBytes": 14897,
+      "observationBytes": 2035965,
+      "visualDeltaBytes": 1482907,
+      "rssMiB": 104.109375
+    },
+    {
+      "label": "medium",
+      "config": {
+        "initialPopulation": 100,
+        "maxPopulation": 250,
+        "width": 6,
+        "height": 6
+      },
+      "ticks": 1024,
+      "monitors": true,
+      "initializationMs": 4.816597999999885,
+      "elapsedMs": 512.7979500000001,
+      "ticksPerSecond": 1996.887858073535,
+      "p95BatchMs": 21.055090999999948,
+      "finalPopulation": 74,
+      "peakSampledPopulation": 175,
+      "checkpointBytes": 131480,
+      "observationBytes": 332137,
+      "visualDeltaBytes": 304829,
+      "rssMiB": 116.609375
+    },
+    {
+      "label": "large",
+      "config": {
+        "initialPopulation": 500,
+        "maxPopulation": 1000,
+        "width": 8,
+        "height": 8
+      },
+      "ticks": 256,
+      "monitors": true,
+      "initializationMs": 5.3501880000001165,
+      "elapsedMs": 303.879676,
+      "ticksPerSecond": 842.4387026133329,
+      "p95BatchMs": 43.33538500000009,
+      "finalPopulation": 106,
+      "peakSampledPopulation": 500,
+      "checkpointBytes": 176907,
+      "observationBytes": 220497,
+      "visualDeltaBytes": 215164,
+      "rssMiB": 122.109375
+    }
+  ]
+}

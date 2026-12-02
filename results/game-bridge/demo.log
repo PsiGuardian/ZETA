@@ -1,0 +1,58 @@
+
+> zeta-evolution-framework@0.7.0 game:demo
+> node examples/game-bridge-demo.js
+
+Capabilities: {
+  apiVersion: 1,
+  engineVersion: '0.7.0',
+  channels: [ 'action-suggestion' ],
+  psiEvolution: false,
+  limits: {
+    maxEvents: 10000,
+    maxDuration: 1000,
+    maxIntensity: 1,
+    maxStep: 256
+  },
+  actions: [
+    'forage',
+    'explore',
+    'experiment',
+    'communicate',
+    'cooperate',
+    'rest',
+    'reproduce'
+  ]
+}
+Emission: {
+  event: {
+    eventId: 'player-1',
+    origin: 'player',
+    agentId: 1,
+    channel: 'action-suggestion',
+    action: 'explore',
+    intensity: 0.6,
+    duration: 12
+  },
+  startTick: 0,
+  endTick: 12,
+  status: 'active',
+  closedTick: null
+}
+Tick: 4 agent: { id: 1, cell: 15, age: 27, action: 'experiment', parent: null }
+Tick: 8 agent: { id: 1, cell: 9, age: 31, action: 'forage', parent: null }
+Tick: 12 agent: { id: 1, cell: 28, age: 35, action: 'explore', parent: null }
+Final event: {
+  event: {
+    eventId: 'player-1',
+    origin: 'player',
+    agentId: 1,
+    channel: 'action-suggestion',
+    action: 'explore',
+    intensity: 0.6,
+    duration: 12
+  },
+  startTick: 0,
+  endTick: 12,
+  status: 'expired',
+  closedTick: 12
+}

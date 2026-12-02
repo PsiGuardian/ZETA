@@ -1,0 +1,6 @@
+HTTP browser blocked or failed: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:18765/
+Call log:
+  - navigating to "http://127.0.0.1:18765/", waiting until "load"
+
+Chromium synthetic page (bundled source, no HTTP modules): 101 steps, witness, trace, screenshot; no page errors. Actual Web Worker not tested in Chromium.
+Actual worker module tested in Node worker_threads with self adapter; not browser worker.

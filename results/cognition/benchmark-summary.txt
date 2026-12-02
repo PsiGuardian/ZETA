@@ -1,0 +1,42 @@
+
+> zeta-evolution-framework@0.7.0 cognition
+> node examples/cognition-benchmark.js 2 64 results/cognition
+
+{
+  "version": "0.7.0",
+  "seeds": 2,
+  "ticks": 64,
+  "simulations": 36,
+  "pairedLegacyChecks": 18,
+  "bankSize": 72,
+  "pooledDescriptive": {
+    "cognitive-control": {
+      "population": 92.94444444444444,
+      "completed": 895.5,
+      "distinct": 242.27777777777777,
+      "energyJ": 53730,
+      "direct": 873.5555555555555,
+      "social": 217.22222222222223,
+      "contrasts": 359.6111111111111,
+      "meanBrier": 0.09598078317930632,
+      "meanLogLoss": 0.47867807825555947,
+      "livingEvidence": 1089.388888888889,
+      "retainedMemoryExcludedBrier": 0.1476734924734665,
+      "evaluationCases": 6398.388888888889
+    },
+    "cognitive": {
+      "population": 92.94444444444444,
+      "completed": 895.5,
+      "distinct": 105.44444444444444,
+      "energyJ": 53730,
+      "direct": 870.3888888888889,
+      "social": 210.55555555555554,
+      "contrasts": 491.44444444444446,
+      "meanBrier": 0.07178868900926434,
+      "meanLogLoss": 0.3844652673199465,
+      "livingEvidence": 1080.2777777777778,
+      "retainedMemoryExcludedBrier": 0.14178683769984302,
+      "evaluationCases": 6398.388888888889
+    }
+  }
+}

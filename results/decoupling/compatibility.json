@@ -1,0 +1,11 @@
+{
+  "baseline": "0.6.0",
+  "candidate": "0.6.1",
+  "seeds": 3,
+  "simulations": 54,
+  "ticksPerSimulation": 256,
+  "checkpoints": 216,
+  "migrations": 162,
+  "node": "v22.16.0",
+  "result": "pass"
+}

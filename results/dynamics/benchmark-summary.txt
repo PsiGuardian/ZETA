@@ -1,0 +1,44 @@
+
+> zeta-evolution-framework@0.9.0 dynamics
+> node examples/dynamics-benchmark.js 4 192 results/dynamics
+
+[
+  {
+    "treated": false,
+    "n": 12,
+    "population": 33.916666666666664,
+    "opportunities": 384,
+    "splits": 2.5833333333333335,
+    "merges": 27.166666666666668,
+    "transfers": 150,
+    "crossTransfers": 75,
+    "isolationEntries": 53.583333333333336,
+    "isolationExits": 22.75,
+    "isolatedDeaths": 13.5,
+    "shiftEntries": 2,
+    "largestMean": 0.5217369668151838,
+    "betweenMean": 0.40907692769132703,
+    "persistentIsolates": 17.333333333333332,
+    "crossings": 0,
+    "targetSurvivors": 2.5
+  },
+  {
+    "treated": true,
+    "n": 12,
+    "population": 35.5,
+    "opportunities": 384,
+    "splits": 3.1666666666666665,
+    "merges": 25.5,
+    "transfers": 135.16666666666666,
+    "crossTransfers": 76.5,
+    "isolationEntries": 53,
+    "isolationExits": 20.916666666666668,
+    "isolatedDeaths": 12.083333333333334,
+    "shiftEntries": 2.0833333333333335,
+    "largestMean": 0.4808362764081388,
+    "betweenMean": 0.46998147009214053,
+    "persistentIsolates": 20,
+    "crossings": 3.4166666666666665,
+    "targetSurvivors": 1.4166666666666667
+  }
+]

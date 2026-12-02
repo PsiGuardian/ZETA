@@ -1,0 +1,152 @@
+
+> zeta-evolution-framework@0.2.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: GRH integer bound dominates Corollary 1.4 and stays in exact range
+ok 1 - GRH integer bound dominates Corollary 1.4 and stays in exact range
+  ---
+  duration_ms: 1.447184
+  type: 'test'
+  ...
+# Subtest: exact primality against independent integer trial division
+ok 2 - exact primality against independent integer trial division
+  ---
+  duration_ms: 4.904868
+  type: 'test'
+  ...
+# Subtest: GRH witnesses in every reduced class and strict interval; verify least candidate
+ok 3 - GRH witnesses in every reduced class and strict interval; verify least candidate
+  ---
+  duration_ms: 12.630552
+  type: 'test'
+  ...
+# Subtest: GRH mode and control use same categories and exact six-epoch local balance
+ok 4 - GRH mode and control use same categories and exact six-epoch local balance
+  ---
+  duration_ms: 19.961909
+  type: 'test'
+  ...
+# Subtest: all six modes preserve equal completed epoch budgets and restart
+ok 5 - all six modes preserve equal completed epoch budgets and restart
+  ---
+  duration_ms: 452.153106
+  type: 'test'
+  ...
+# Subtest: surrogate shares categories, weights and beta-zero schedule with prime mode
+ok 6 - surrogate shares categories, weights and beta-zero schedule with prime mode
+  ---
+  duration_ms: 2.623044
+  type: 'test'
+  ...
+# Subtest: trace actual decision and same-state counterfactual; no simulation change
+ok 7 - trace actual decision and same-state counterfactual; no simulation change
+  ---
+  duration_ms: 280.641663
+  type: 'test'
+  ...
+# Subtest: protocol init, trace, snapshot, restart, invalid command
+ok 8 - protocol init, trace, snapshot, restart, invalid command
+  ---
+  duration_ms: 1.72043
+  type: 'test'
+  ...
+# Subtest: Genesis snapshots migrate without changing legacy simulation
+ok 9 - Genesis snapshots migrate without changing legacy simulation
+  ---
+  duration_ms: 17.470899
+  type: 'test'
+  ...
+# Subtest: prime stream excludes 7 and contains only primes
+ok 10 - prime stream excludes 7 and contains only primes
+  ---
+  duration_ms: 5.394395
+  type: 'test'
+  ...
+# Subtest: field normalized and bounded
+ok 11 - field normalized and bounded
+  ---
+  duration_ms: 2.489459
+  type: 'test'
+  ...
+# Subtest: keyed RNG deterministic and bounded
+ok 12 - keyed RNG deterministic and bounded
+  ---
+  duration_ms: 1.000749
+  type: 'test'
+  ...
+# Subtest: same count and legal window in all modes; prime and zeta share categories
+ok 13 - same count and legal window in all modes; prime and zeta share categories
+  ---
+  duration_ms: 11.995175
+  type: 'test'
+  ...
+# Subtest: beta zero gives identical prime and zeta schedule
+ok 14 - beta zero gives identical prime and zeta schedule
+  ---
+  duration_ms: 2.660782
+  type: 'test'
+  ...
+# Subtest: initial world independent of mode
+ok 15 - initial world independent of mode
+  ---
+  duration_ms: 1.30505
+  type: 'test'
+  ...
+# Subtest: fixed seed reproducibility and batching
+ok 16 - fixed seed reproducibility and batching
+  ---
+  duration_ms: 67.089161
+  type: 'test'
+  ...
+# Subtest: snapshot restart in middle of epoch
+ok 17 - snapshot restart in middle of epoch
+  ---
+  duration_ms: 79.231005
+  type: 'test'
+  ...
+# Subtest: snapshot isolated from live state
+ok 18 - snapshot isolated from live state
+  ---
+  duration_ms: 1.374013
+  type: 'test'
+  ...
+# Subtest: invariants, same opportunity budget at completed epochs, demographic ledger
+ok 19 - invariants, same opportunity budget at completed epochs, demographic ledger
+  ---
+  duration_ms: 379.907163
+  type: 'test'
+  ...
+# Subtest: beta zero simulation equals prime state
+ok 20 - beta zero simulation equals prime state
+  ---
+  duration_ms: 97.317149
+  type: 'test'
+  ...
+# Subtest: influence scoped, bounded, expires, persists through snapshot
+ok 21 - influence scoped, bounded, expires, persists through snapshot
+  ---
+  duration_ms: 3.011058
+  type: 'test'
+  ...
+# Subtest: population cap, tiny world, empty world remains valid
+ok 22 - population cap, tiny world, empty world remains valid
+  ---
+  duration_ms: 7.231569
+  type: 'test'
+  ...
+# Subtest: config validation and tick bounds
+ok 23 - config validation and tick bounds
+  ---
+  duration_ms: 0.279839
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 877.996631

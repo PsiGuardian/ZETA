@@ -1,0 +1,19 @@
+{
+  "tick": 96,
+  "experiments": 309,
+  "coevolution": {
+    "births": 0,
+    "deaths": 4,
+    "pricedTicks": 96,
+    "undefinedTicks": 0,
+    "mutatedBirths": 0,
+    "localLessons": 10,
+    "localGifts": 12,
+    "institutionalGifts": 0,
+    "energyCost": 249.07800000000356,
+    "selection": 0.0008194444444444438,
+    "transmission": 0,
+    "delta": 0.0008194444444444438
+  },
+  "restore": "identical"
+}

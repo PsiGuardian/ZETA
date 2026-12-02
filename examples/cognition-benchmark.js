@@ -1,0 +1,15 @@
+import {ZetaEngine,VERSION,MODES,cognition} from '../src/index.js';
+import {normalizeDesign,designId,evaluateDesign,probeFluid,DESIGN_SPACE} from '../src/physics-port.js';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const seeds=Number(process.argv[2]??2),ticks=Number(process.argv[3]??64),dir=process.argv[4]??'results/cognition';
+if(!Number.isInteger(seeds)||seeds<1||seeds>1000||!Number.isInteger(ticks)||ticks<1||ticks>20000)throw new Error('Usage: cognition-benchmark.js seeds ticks output-dir');
+// Physics oracle is used exclusively offline, never in proposal generation.
+const designs=new Map();for(let a=0;a<4;a++)for(let b=0;b<4;b++)for(const fraction of DESIGN_SPACE.fractions)for(const porosity of DESIGN_SPACE.porosities)for(const aspect of DESIGN_SPACE.aspects)for(const orientation of DESIGN_SPACE.orientations){const d=normalizeDesign({a,b,fraction,porosity,aspect,orientation}),key=designId(d);designs.set(key,d);}
+const bank=[...designs].filter((_,i)=>i%5===0).map(([id,design])=>({key:cognition.evidenceKey(id,1000),l:cognition.likelihoods(design,1000),y:Number(probeFluid(evaluateDesign(design)).netForce>0)}));
+const rows=[];let checks=0;
+for(let seed=1;seed<=seeds;seed++)for(const mode of MODES){const pair=['cognitive-control','cognitive'].map(policy=>{const e=new ZetaEngine({seed,mode});e.enableEntropy();e.enableMatter({policy});e.step(ticks);e.assertInvariants();return e;});assert.deepEqual(pair[0].state,pair[1].state);assert.deepEqual(pair[0].entropyReport(),pair[1].entropyReport());checks++;
+const hold=pair[0].state.agents.map(a=>{const m=pair.map(e=>e._matter.cognition.memory[a.id]),seen=new Set(m.flat().map(x=>x.key));return {p:m.map(cognition.beliefs),cases:bank.filter(x=>!seen.has(x.key))};});
+for(const [i,e] of pair.entries()){const r=e.cognitionReport(),m=e.matterReport(),t=r.totals;let n=0,brier=0;for(const h of hold)for(const x of h.cases){brier+=(cognition.predictive(h.p[i],x.l)-x.y)**2;n++;}rows.push({seed,mode,policy:m.policy,population:e.state.agents.length,completed:m.totals.completed,distinct:m.totals.novel,energyJ:m.heatSpentJ,direct:t.direct,social:t.social,contrasts:t.contrasts,meanBrier:r.meanBrier,meanLogLoss:r.meanLogLoss,livingEvidence:r.livingEvidence,retainedMemoryExcludedBrier:n?brier/n:null,evaluationCases:n});}}
+const keys=Object.keys(rows[0]),mean=a=>{const b=a.filter(Number.isFinite);return b.length?b.reduce((s,x)=>s+x,0)/b.length:null;},summary={version:VERSION,seeds,ticks,simulations:rows.length,pairedLegacyChecks:checks,bankSize:bank.length,pooledDescriptive:{}};for(const policy of ['cognitive-control','cognitive'])summary.pooledDescriptive[policy]=Object.fromEntries(keys.slice(3).map(k=>[k,mean(rows.filter(x=>x.policy===policy).map(x=>x[k]))]));
+mkdirSync(dir,{recursive:true});writeFileSync(`${dir}/benchmark.json`,JSON.stringify({summary,rows},null,2));writeFileSync(`${dir}/benchmark.csv`,keys.join(',')+'\n'+rows.map(r=>keys.map(k=>r[k]??'').join(',')).join('\n')+'\n');console.log(JSON.stringify(summary,null,2));

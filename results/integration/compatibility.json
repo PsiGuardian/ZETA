@@ -1,0 +1,8 @@
+{
+  "reference": "0.9.0",
+  "modes": 9,
+  "policies": 4,
+  "states": 108,
+  "resumes": 108,
+  "continuations": 36
+}

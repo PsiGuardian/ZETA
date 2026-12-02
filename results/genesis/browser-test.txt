@@ -1,0 +1,4 @@
+PASS: HTTP server and ES modules accessible via local HTTP client (tested separately).
+LIMITATION: Chromium navigation blocked by administrator; browser test below uses local bundled sources on blank document, no HTTP navigation.
+PASS: Chromium bundled source test — rendering, steps, selection, influence, export/import, reset, mode switching, run/pause; zero page errors.
+PASS: responsive layout, 390 px, no horizontal overflow.

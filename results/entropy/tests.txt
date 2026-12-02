@@ -1,0 +1,242 @@
+
+> zeta-evolution-framework@0.4.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: GRH integer bound dominates Corollary 1.4 and stays in exact range
+ok 1 - GRH integer bound dominates Corollary 1.4 and stays in exact range
+  ---
+  duration_ms: 0.966006
+  type: 'test'
+  ...
+# Subtest: exact primality against independent integer trial division
+ok 2 - exact primality against independent integer trial division
+  ---
+  duration_ms: 3.564424
+  type: 'test'
+  ...
+# Subtest: GRH witnesses in every reduced class and strict interval; verify least candidate
+ok 3 - GRH witnesses in every reduced class and strict interval; verify least candidate
+  ---
+  duration_ms: 19.216241
+  type: 'test'
+  ...
+# Subtest: GRH mode and control use same categories and exact six-epoch local balance
+ok 4 - GRH mode and control use same categories and exact six-epoch local balance
+  ---
+  duration_ms: 28.517245
+  type: 'test'
+  ...
+# Subtest: all six modes preserve equal completed epoch budgets and restart
+ok 5 - all six modes preserve equal completed epoch budgets and restart
+  ---
+  duration_ms: 825.85911
+  type: 'test'
+  ...
+# Subtest: surrogate shares categories, weights and beta-zero schedule with prime mode
+ok 6 - surrogate shares categories, weights and beta-zero schedule with prime mode
+  ---
+  duration_ms: 2.899158
+  type: 'test'
+  ...
+# Subtest: trace actual decision and same-state counterfactual; no simulation change
+ok 7 - trace actual decision and same-state counterfactual; no simulation change
+  ---
+  duration_ms: 209.666529
+  type: 'test'
+  ...
+# Subtest: protocol init, trace, snapshot, restart, invalid command
+ok 8 - protocol init, trace, snapshot, restart, invalid command
+  ---
+  duration_ms: 1.83392
+  type: 'test'
+  ...
+# Subtest: Genesis snapshots migrate without changing legacy simulation
+ok 9 - Genesis snapshots migrate without changing legacy simulation
+  ---
+  duration_ms: 24.181671
+  type: 'test'
+  ...
+# Subtest: prime stream excludes 7 and contains only primes
+ok 10 - prime stream excludes 7 and contains only primes
+  ---
+  duration_ms: 8.279478
+  type: 'test'
+  ...
+# Subtest: field normalized and bounded
+ok 11 - field normalized and bounded
+  ---
+  duration_ms: 4.843821
+  type: 'test'
+  ...
+# Subtest: keyed RNG deterministic and bounded
+ok 12 - keyed RNG deterministic and bounded
+  ---
+  duration_ms: 4.431348
+  type: 'test'
+  ...
+# Subtest: same count and legal window in all modes; prime and zeta share categories
+ok 13 - same count and legal window in all modes; prime and zeta share categories
+  ---
+  duration_ms: 20.608131
+  type: 'test'
+  ...
+# Subtest: beta zero gives identical prime and zeta schedule
+ok 14 - beta zero gives identical prime and zeta schedule
+  ---
+  duration_ms: 4.377624
+  type: 'test'
+  ...
+# Subtest: initial world independent of mode
+ok 15 - initial world independent of mode
+  ---
+  duration_ms: 5.640973
+  type: 'test'
+  ...
+# Subtest: fixed seed reproducibility and batching
+ok 16 - fixed seed reproducibility and batching
+  ---
+  duration_ms: 153.492854
+  type: 'test'
+  ...
+# Subtest: snapshot restart in middle of epoch
+ok 17 - snapshot restart in middle of epoch
+  ---
+  duration_ms: 189.864676
+  type: 'test'
+  ...
+# Subtest: snapshot isolated from live state
+ok 18 - snapshot isolated from live state
+  ---
+  duration_ms: 1.568098
+  type: 'test'
+  ...
+# Subtest: invariants, same opportunity budget at completed epochs, demographic ledger
+ok 19 - invariants, same opportunity budget at completed epochs, demographic ledger
+  ---
+  duration_ms: 500.76374
+  type: 'test'
+  ...
+# Subtest: beta zero simulation equals prime state
+ok 20 - beta zero simulation equals prime state
+  ---
+  duration_ms: 194.450211
+  type: 'test'
+  ...
+# Subtest: influence scoped, bounded, expires, persists through snapshot
+ok 21 - influence scoped, bounded, expires, persists through snapshot
+  ---
+  duration_ms: 3.777285
+  type: 'test'
+  ...
+# Subtest: population cap, tiny world, empty world remains valid
+ok 22 - population cap, tiny world, empty world remains valid
+  ---
+  duration_ms: 8.14206
+  type: 'test'
+  ...
+# Subtest: config validation and tick bounds
+ok 23 - config validation and tick bounds
+  ---
+  duration_ms: 0.337913
+  type: 'test'
+  ...
+# Subtest: Shannon entropy and effective diversity
+ok 24 - Shannon entropy and effective diversity
+  ---
+  duration_ms: 1.285353
+  type: 'test'
+  ...
+# Subtest: same knowledge distribution, different spatial specialization
+ok 25 - same knowledge distribution, different spatial specialization
+  ---
+  duration_ms: 0.769826
+  type: 'test'
+  ...
+# Subtest: empty population and empty knowledge conventions
+ok 26 - empty population and empty knowledge conventions
+  ---
+  duration_ms: 0.310573
+  type: 'test'
+  ...
+# Subtest: weak social components use existing ties, not imposed groups
+ok 27 - weak social components use existing ties, not imposed groups
+  ---
+  duration_ms: 0.381751
+  type: 'test'
+  ...
+# Subtest: loss, rediscovery, and exact cultural incidence conservation
+ok 28 - loss, rediscovery, and exact cultural incidence conservation
+  ---
+  duration_ms: 0.776624
+  type: 'test'
+  ...
+# Subtest: instrumentation leaves trajectories unchanged across nine modes
+ok 29 - instrumentation leaves trajectories unchanged across nine modes
+  ---
+  duration_ms: 882.044406
+  type: 'test'
+  ...
+# Subtest: entropy snapshot restores exactly, rejects inconsistent checkpoint
+ok 30 - entropy snapshot restores exactly, rejects inconsistent checkpoint
+  ---
+  duration_ms: 174.474609
+  type: 'test'
+  ...
+# Subtest: v0.3 migration starts observation at current time without invented history
+ok 31 - v0.3 migration starts observation at current time without invented history
+  ---
+  duration_ms: 79.063481
+  type: 'test'
+  ...
+# Subtest: entropy worker protocol and explicit initialization
+ok 32 - entropy worker protocol and explicit initialization
+  ---
+  duration_ms: 5.950667
+  type: 'test'
+  ...
+# Subtest: theta matches independent trial division on small integers
+ok 33 - theta matches independent trial division on small integers
+  ---
+  duration_ms: 33.55362
+  type: 'test'
+  ...
+# Subtest: published bounds: domain and improvement
+ok 34 - published bounds: domain and improvement
+  ---
+  duration_ms: 0.481209
+  type: 'test'
+  ...
+# Subtest: adaptive windows across supported time and periods
+ok 35 - adaptive windows across supported time and periods
+  ---
+  duration_ms: 1.210839
+  type: 'test'
+  ...
+# Subtest: stratified schedules satisfy prefix and all contiguous interval bounds
+ok 36 - stratified schedules satisfy prefix and all contiguous interval bounds
+  ---
+  duration_ms: 20.422646
+  type: 'test'
+  ...
+# Subtest: three THETA modes share GRH-control categories and equal budgets
+ok 37 - three THETA modes share GRH-control categories and equal budgets
+  ---
+  duration_ms: 14.620642
+  type: 'test'
+  ...
+# Subtest: v0.2 snapshots migrate only legacy modes
+ok 38 - v0.2 snapshots migrate only legacy modes
+  ---
+  duration_ms: 29.364417
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1460.082021

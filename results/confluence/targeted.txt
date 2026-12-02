@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: baseline provenance is explicitly unknown; activation prospective
+ok 1 - baseline provenance is explicitly unknown; activation prospective
+  ---
+  duration_ms: 1.787801
+  type: 'test'
+  ...
+# Subtest: novel discovery only after sustained separation; return via a relay
+ok 2 - novel discovery only after sustained separation; return via a relay
+  ---
+  duration_ms: 3.57029
+  type: 'test'
+  ...
+# Subtest: reconnection is separate from knowledge transfer
+ok 3 - reconnection is separate from knowledge transfer
+  ---
+  duration_ms: 3.24429
+  type: 'test'
+  ...
+# Subtest: no living origin peer is not evidence of separation
+ok 4 - no living origin peer is not evidence of separation
+  ---
+  duration_ms: 0.519063
+  type: 'test'
+  ...
+# Subtest: posthumous retention and subsequent return via a living relay
+ok 5 - posthumous retention and subsequent return via a living relay
+  ---
+  duration_ms: 2.895119
+  type: 'test'
+  ...
+# Subtest: vertical inheritance copies root rather than creating discovery
+ok 6 - vertical inheritance copies root rather than creating discovery
+  ---
+  duration_ms: 0.842531
+  type: 'test'
+  ...
+# Subtest: knowledge already in baseline origin group is not baseline-novel
+ok 7 - knowledge already in baseline origin group is not baseline-novel
+  ---
+  duration_ms: 1.352429
+  type: 'test'
+  ...
+# Subtest: structured model receipts counted, not duplicates or observations
+ok 8 - structured model receipts counted, not duplicates or observations
+  ---
+  duration_ms: 1.787899
+  type: 'test'
+  ...
+# Subtest: requires DIVERGENCE; existing living cohort starts fresh prospectively
+ok 9 - requires DIVERGENCE; existing living cohort starts fresh prospectively
+  ---
+  duration_ms: 24.868041
+  type: 'test'
+  ...
+# Subtest: all nine modes noninterference with prior modules and Psi
+ok 10 - all nine modes noninterference with prior modules and Psi
+  ---
+  duration_ms: 1484.592655
+  type: 'test'
+  ...
+# Subtest: continuation and counterfactual preserve observer and leave source unchanged
+ok 11 - continuation and counterfactual preserve observer and leave source unchanged
+  ---
+  duration_ms: 175.744968
+  type: 'test'
+  ...
+# Subtest: tampered token ledger rejected, reports detached
+ok 12 - tampered token ledger rejected, reports detached
+  ---
+  duration_ms: 11.985811
+  type: 'test'
+  ...
+# Subtest: SDK journal replays confluence and external intervention
+ok 13 - SDK journal replays confluence and external intervention
+  ---
+  duration_ms: 146.952534
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1996.910614

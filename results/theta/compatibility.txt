@@ -1,0 +1,6 @@
+random identical state and migrated continuation: OK
+prime identical state and migrated continuation: OK
+zeta identical state and migrated continuation: OK
+spectral-control identical state and migrated continuation: OK
+grh-control identical state and migrated continuation: OK
+grh identical state and migrated continuation: OK

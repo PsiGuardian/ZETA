@@ -1,0 +1,10 @@
+import {ZetaEngine,VERSION,MODES} from '../src/index.js';
+import {mkdirSync,writeFileSync} from 'node:fs';
+const seeds=Number(process.argv[2]??12),ticks=Number(process.argv[3]??800),dir=process.argv[4]??'results';
+if(!Number.isInteger(seeds)||seeds<1||seeds>1000||!Number.isInteger(ticks)||ticks<8||ticks>20000||ticks%8!==0)throw new Error('Usage: benchmark.js seeds ticks(multiple of 8) output-dir');
+const rows=[];for(let seed=1;seed<=seeds;seed++)for(const mode of MODES){const e=new ZetaEngine({mode,seed});let popSum=0,entropySum=0;for(let t=0;t<ticks;t++){const s=e.step();popSum+=s.population;entropySum+=s.knowledgeEntropy;}e.assertInvariants();rows.push({seed,...e.summary(),meanPopulation:popSum/ticks,meanTemporalEntropy:entropySum/ticks,extinct:Number(e.state.agents.length===0)});}
+const mean=a=>a.reduce((s,n)=>s+n,0)/a.length;const stats=a=>({mean:mean(a),sd:a.length>1?Math.sqrt(a.reduce((s,n)=>s+(n-mean(a))**2,0)/(a.length-1)):null,min:Math.min(...a),max:Math.max(...a)});
+const fields=['population','meanPopulation','births','deaths','innovations','distinctDiscoveries','livingKnowledge','knowledgeEntropy','meanTemporalEntropy','transmissions','cooperations','capBlocked','opportunities','opportunityEntropy','exposures','extinct'];
+const summary={version:VERSION,seeds,ticks,modeMeans:{},pairedDifferences:{}};for(const mode of MODES)summary.modeMeans[mode]=Object.fromEntries(fields.map(k=>[k,stats(rows.filter(r=>r.mode===mode).map(r=>r[k]))]));
+for(const [a,b] of [['prime','random'],['zeta','prime'],['zeta','random'],['zeta','spectral-control'],['grh','grh-control'],['grh','zeta'],['theta','theta-control'],['theta-schoenfeld','theta-control'],['theta','theta-schoenfeld']])summary.pairedDifferences[`${a}-${b}`]=Object.fromEntries(fields.map(k=>[k,stats(rows.filter(r=>r.mode===a).map(r=>r[k]-rows.find(x=>x.seed===r.seed&&x.mode===b)[k]))]));
+mkdirSync(dir,{recursive:true});writeFileSync(`${dir}/benchmark.json`,JSON.stringify({summary,rows},null,2));const keys=Object.keys(rows[0]);writeFileSync(`${dir}/benchmark.csv`,keys.join(',')+'\n'+rows.map(r=>keys.map(k=>r[k]).join(',')).join('\n')+'\n');console.log(JSON.stringify(summary,null,2));

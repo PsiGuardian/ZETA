@@ -1,0 +1,162 @@
+{
+  "runs": 84,
+  "summary": [
+    {
+      "policy": "plasticity",
+      "treated": false,
+      "n": 12,
+      "present": 12,
+      "alive": 12,
+      "meanDelta": 0.06559112717576455,
+      "meanRelative": 0.7618779977454958,
+      "meanCrossings": 0,
+      "meanDepartures": 0.25,
+      "worldCrossings": 0,
+      "meanExposure": 0,
+      "duck": 0
+    },
+    {
+      "policy": "pressure",
+      "treated": false,
+      "n": 12,
+      "present": 12,
+      "alive": 12,
+      "meanDelta": 0.05985247641336678,
+      "meanRelative": 0.751192968403676,
+      "meanCrossings": 0,
+      "meanDepartures": 0.16666666666666666,
+      "worldCrossings": 0,
+      "meanExposure": 0,
+      "duck": 0
+    },
+    {
+      "policy": "pressure",
+      "treated": true,
+      "n": 12,
+      "present": 12,
+      "alive": 12,
+      "meanDelta": 0.06344773842348764,
+      "meanRelative": 0.7710833145316124,
+      "meanCrossings": 0,
+      "meanDepartures": 0.3333333333333333,
+      "worldCrossings": 0,
+      "meanExposure": 40,
+      "duck": 0
+    },
+    {
+      "policy": "gap",
+      "treated": false,
+      "n": 12,
+      "present": 12,
+      "alive": 12,
+      "meanDelta": 0.06221111390993899,
+      "meanRelative": 0.7575593181496937,
+      "meanCrossings": 0,
+      "meanDepartures": 0.16666666666666666,
+      "worldCrossings": 0,
+      "meanExposure": 0,
+      "duck": 0
+    },
+    {
+      "policy": "gap",
+      "treated": true,
+      "n": 12,
+      "present": 12,
+      "alive": 12,
+      "meanDelta": 0.06741789136904604,
+      "meanRelative": 0.7884221848716781,
+      "meanCrossings": 1,
+      "meanDepartures": 0.25,
+      "worldCrossings": 1,
+      "meanExposure": 40,
+      "duck": 0
+    },
+    {
+      "policy": "psi-gap-zeta",
+      "treated": false,
+      "n": 12,
+      "present": 12,
+      "alive": 12,
+      "meanDelta": 0.06744368139940264,
+      "meanRelative": 0.7354632883562052,
+      "meanCrossings": 0,
+      "meanDepartures": 0.3333333333333333,
+      "worldCrossings": 0,
+      "meanExposure": 0,
+      "duck": 0
+    },
+    {
+      "policy": "psi-gap-zeta",
+      "treated": true,
+      "n": 12,
+      "present": 12,
+      "alive": 12,
+      "meanDelta": 0.07621967052299715,
+      "meanRelative": 0.7883190733994833,
+      "meanCrossings": 1,
+      "meanDepartures": 0.3333333333333333,
+      "worldCrossings": 1,
+      "meanExposure": 40,
+      "duck": 0
+    }
+  ],
+  "paired": [
+    {
+      "policy": "pressure",
+      "n": 12,
+      "mean": 0.0035952620101208557,
+      "values": [
+        0.006878834542304577,
+        0.00825396295775531,
+        -0.0025738303108552296,
+        -0.0011664152432833974,
+        0.011553655140866738,
+        0.009480393537377604,
+        -0.005191622746338137,
+        0.004106898730137781,
+        0.00881076530437333,
+        0.0036561431870523603,
+        -0.0012606483768669297,
+        0.0005950073989262616
+      ]
+    },
+    {
+      "policy": "gap",
+      "n": 12,
+      "mean": 0.005206777459107061,
+      "values": [
+        0.01452913657810205,
+        0.007708653891535605,
+        -0.002374329747919679,
+        0.005314928446401912,
+        0.007179803252655631,
+        0.004713986275459103,
+        -0.005547878730978756,
+        0.0066238940894412235,
+        0.01048096649865364,
+        0.008337195021713345,
+        -0.0013220904442267645,
+        0.006837064378447416
+      ]
+    },
+    {
+      "policy": "psi-gap-zeta",
+      "n": 12,
+      "mean": 0.008775989123594492,
+      "values": [
+        0.024933760712091198,
+        0.01586404941119987,
+        0.0008548388886381875,
+        0.004813642170903465,
+        0.003980793868750755,
+        0.005715215193818846,
+        -0.0013855802644467397,
+        0.00992582230396613,
+        0.0055550762191922745,
+        0.016304495835246464,
+        0.008934606537743722,
+        0.009815148606029722
+      ]
+    }
+  ]
+}

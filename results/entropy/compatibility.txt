@@ -1,0 +1,9 @@
+random: 2 seeds × 816 ticks; four checkpoints identical; old snapshot accepted
+prime: 2 seeds × 816 ticks; four checkpoints identical; old snapshot accepted
+zeta: 2 seeds × 816 ticks; four checkpoints identical; old snapshot accepted
+spectral-control: 2 seeds × 816 ticks; four checkpoints identical; old snapshot accepted
+grh-control: 2 seeds × 816 ticks; four checkpoints identical; old snapshot accepted
+grh: 2 seeds × 816 ticks; four checkpoints identical; old snapshot accepted
+theta-control: 2 seeds × 816 ticks; four checkpoints identical; old snapshot accepted
+theta-schoenfeld: 2 seeds × 816 ticks; four checkpoints identical; old snapshot accepted
+theta: 2 seeds × 816 ticks; four checkpoints identical; old snapshot accepted

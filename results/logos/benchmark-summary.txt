@@ -1,0 +1,72 @@
+
+> zeta-evolution-framework@1.2.0 logos
+> node examples/logos-benchmark.js 4 128 results/logos
+
+{
+  "version": "1.2.0",
+  "seeds": 4,
+  "ticks": 128,
+  "simulations": 36,
+  "legacyControls": 12,
+  "pairedStateChecks": 36,
+  "bankSize": 266,
+  "policies": {
+    "observe": {
+      "completed": 5916,
+      "heatJ": 354960,
+      "meanDistinctDesigns": 163.58333333333334,
+      "meanEligibleAgents": 21.833333333333332,
+      "accepted": 5523,
+      "duplicates": 393,
+      "prequentialCount": 1843,
+      "prequentialRMSE": 0.4255955049500543,
+      "prequentialBaselineRMSE": 0.630389117815092,
+      "refutations": 1457,
+      "holdoutCount": 887,
+      "holdoutRMSE": 0.37008767543174426,
+      "holdoutBaselineRMSE": 0.5650572880371739,
+      "matchedAgents": 235,
+      "bankCases": 62510,
+      "bankRMSE": 0.38990046700280245,
+      "bankBaselineRMSE": 0.6220006982217312
+    },
+    "active-control": {
+      "completed": 5916,
+      "heatJ": 354960,
+      "meanDistinctDesigns": 167.16666666666666,
+      "meanEligibleAgents": 21.333333333333332,
+      "accepted": 5542,
+      "duplicates": 374,
+      "prequentialCount": 1853,
+      "prequentialRMSE": 0.40501096352925037,
+      "prequentialBaselineRMSE": 0.6492965686021962,
+      "refutations": 1454,
+      "holdoutCount": 850,
+      "holdoutRMSE": 0.24679123970300781,
+      "holdoutBaselineRMSE": 0.5688016748446187,
+      "matchedAgents": 235,
+      "bankCases": 62510,
+      "bankRMSE": 0.3171518715742657,
+      "bankBaselineRMSE": 0.6235382590097077
+    },
+    "active": {
+      "completed": 5916,
+      "heatJ": 354960,
+      "meanDistinctDesigns": 168.83333333333334,
+      "meanEligibleAgents": 20.916666666666668,
+      "accepted": 5674,
+      "duplicates": 242,
+      "prequentialCount": 1918,
+      "prequentialRMSE": 0.3604477932452071,
+      "prequentialBaselineRMSE": 0.6145917840492406,
+      "refutations": 1455,
+      "holdoutCount": 915,
+      "holdoutRMSE": 0.23754634339613465,
+      "holdoutBaselineRMSE": 0.5657527395174252,
+      "matchedAgents": 235,
+      "bankCases": 62510,
+      "bankRMSE": 0.31003482089429313,
+      "bankBaselineRMSE": 0.6079909799183424
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "epochs": 102,
+  "period": 8,
+  "cells": 36,
+  "meanWidths": {
+    "leeNosal": 3694.431372549015,
+    "schoenfeld": 5099.921568627447
+  },
+  "narrower": 45,
+  "maxObservedCDF": 0.030625783487595815,
+  "maxTheoreticalCDF": 0.24902531626440944,
+  "maxObservedPrefix": 1
+}

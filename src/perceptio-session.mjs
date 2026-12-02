@@ -1,4 +1,5 @@
 import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest,objectiveKey} from './sapientia.mjs';
+import {cooperationReport} from './cooperatio.mjs';
 import {localSkills,proposeCooperation,respondCooperation} from './societas.mjs';
 import {proposeIntentio,respondIntentio,reviewIntentio,normalizeIntentio} from './intentio.mjs';
 import {actioIntent} from './actio.mjs';
@@ -155,13 +156,14 @@ export class PerceptioSession {
   return {controlled:p.controlled,busy:[...(this.#agencies.get(observer)?.values()??[])].some(a=>a.snapshot().plan!==null)};
  }
  socialSkills(observer){const view=this.publicView();this.#sync(view);requireValue(view.individuals.some(a=>a.id===observer));return localSkills(observer,this.#socialRows(observer),view.tick);}
- cooperationProposal(observer,frames){
+ cooperationReport(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);return cooperationReport(h,this.publicView().tick);}
+ cooperationProposal(observer,frames,{cooperativeLearning=false}={}){
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
-  return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,this.#socialPolicy(observer));
+  return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning});
  }
- cooperationResponses(observer){
+ cooperationResponses(observer,{cooperativeLearning=false}={}){
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
-  return respondCooperation(h,this.#socialRows(observer),view.tick,a.physiology,this.#socialPolicy(observer));
+  return respondCooperation(h,this.#socialRows(observer),view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning});
  }
  // INTENTIO is an optional local decision channel. The host must transport its proposals.
  #intentioContext(observer){this.capture();const v=this.publicView(),a=v.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);return {h,tick:v.tick,physiology:a.physiology,policy:this.#socialPolicy(observer),episodes:g=>this.#invention(observer,g)?.snapshot().rows??[]};}

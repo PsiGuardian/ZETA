@@ -1,4 +1,5 @@
 // SOCIETAS candidate: observer-local requests and independent responses, no executor.
+import {cooperationReport,cooperationPreference} from './cooperatio.mjs';
 import {agendaCandidates} from './sapientia.mjs';
 import {nativeExperimentalGoal} from './experimentum.mjs';
 const check=b=>{if(!b)throw RangeError('SOCIETAS invalid observation');};
@@ -56,11 +57,13 @@ export function proposeCooperation(history,rows,frames,tick,physiology,policy={}
  const observer=history.observer,availability=available(physiology,policy);
  if(availability!=='available')return {status:availability,request:null};
  const present=presence(history,tick),skills=localSkills(observer,rows,tick),own=new Set(skills.filter(s=>s.actor===observer&&s.status==='practiced').map(s=>s.operation));
+ const preferences=policy.cooperativeLearning===true?cooperationReport(history,tick):[];
+ const preference=s=>cooperationPreference(preferences,'requester',s.actor,s.operation);
  const candidates=agendaCandidates(observer,frames).filter(x=>x.urgency>0);
  const observed=localRows(history,tick);
  for(const c of candidates){
   const sites=new Set(c.frame.context.sites.map(s=>s.id));
-  const possible=skills.filter(s=>s.actor!==observer&&present.has(s.actor)&&s.status==='practiced'&&!own.has(s.operation)&&c.frame.context.operations.includes(s.operation)&&observed.some(r=>r.kind==='affordance:'+s.operation&&sites.has(r.subject)&&r.signals.some(v=>v.name==='available-amount'&&v.unit===c.frame.objective.unit&&v.value>v.sigma))).sort((a,b)=>b.successes-a.successes||a.failures-b.failures||cmp(a.actor,b.actor)||cmp(a.operation,b.operation));
+  const possible=skills.filter(s=>s.actor!==observer&&present.has(s.actor)&&preference(s)!=='avoid'&&s.status==='practiced'&&!own.has(s.operation)&&c.frame.context.operations.includes(s.operation)&&observed.some(r=>r.kind==='affordance:'+s.operation&&sites.has(r.subject)&&r.signals.some(v=>v.name==='available-amount'&&v.unit===c.frame.objective.unit&&v.value>v.sigma))).sort((a,b)=>Number(preference(b)==='prefer')-Number(preference(a)==='prefer')||b.successes-a.successes||a.failures-b.failures||cmp(a.actor,b.actor)||cmp(a.operation,b.operation));
   if(possible.length){const s=possible[0];return {status:'proposed',request:{id:requestId(observer,s.actor,s.operation,tick),requester:observer,recipient:s.actor,operation:s.operation,tick}};}
  }
  return {status:'no-local-complement',request:null};
@@ -70,6 +73,7 @@ export function proposeCooperation(history,rows,frames,tick,physiology,policy={}
 export function respondCooperation(history,rows,tick,physiology,policy={}){
  const observer=history.observer,present=presence(history,tick),skills=localSkills(observer,rows,tick),own=new Set(skills.filter(s=>s.actor===observer&&s.status==='practiced').map(s=>s.operation));
  const availability=available(physiology,policy),requests=new Map();
+ const preferences=policy.cooperativeLearning===true?cooperationReport(history,tick):[];
  for(const r of localRows(history,tick)){
   if(!r.kind.startsWith('cooperation-request:'))continue;
   const operation=r.kind.slice('cooperation-request:'.length),requester=peer(observer,measuredId(r));
@@ -80,7 +84,7 @@ export function respondCooperation(history,rows,tick,physiology,policy={}){
  }
  let accepted=false;
  return [...requests.values()].sort((a,b)=>cmp(a.id,b.id)).map(request=>{
-  const reason=availability!=='available'?availability:!own.has(request.operation)?'unpracticed':accepted?'other-request':null;
+  const reason=availability!=='available'?availability:!own.has(request.operation)?'unpracticed':cooperationPreference(preferences,'recipient',request.requester,request.operation)==='avoid'?'adverse-experience':accepted?'other-request':null;
   if(reason===null)accepted=true;
   return {request,status:reason===null?'accepted':'declined',reason};
  });

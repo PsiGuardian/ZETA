@@ -1,3 +1,4 @@
+import {regionalHomeostasis,homeostaticPriorities} from './homeostasis.mjs';
 // METABOLICA: cognitive observation of SI native reserves, not a physical writer.
 const check=b=>{if(!b)throw RangeError('METABOLICA observation boundary');};
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
@@ -25,7 +26,8 @@ export function observeMetabolica(packet){
   }
  }
  regions.sort((a,b)=>sort(a.networkId,b.networkId)||sort(a.bodyId,b.bodyId));
- return {version:1,scope:packet.scope,tick:packet.tick,revision:packet.revision,organismId:packet.organismId,actorId:packet.actorId,physicalTimeS:packet.physicalTimeS,motorPassive:m.motorPassive,workRemainingUJ:packet.workRemainingUJ,energy:copy(energy),totals:copy(m.totals),regions};
+ const homeostasis=regionalHomeostasis(packet);
+ return {version:1,...(homeostasis?{homeostasis}:{}),scope:packet.scope,tick:packet.tick,revision:packet.revision,organismId:packet.organismId,actorId:packet.actorId,physicalTimeS:packet.physicalTimeS,motorPassive:m.motorPassive,workRemainingUJ:packet.workRemainingUJ,energy:copy(energy),totals:copy(m.totals),regions};
 }
 // Local biological priorities are suggestions; HYDROS selects actual flow,
 // shape, quantity, feasibility and energy debit. No normalized reserve credit.
@@ -55,7 +57,8 @@ export function receiveMetabolicFeedback(previous,feedback,{scope,tick,revision,
   observations.push(v);
   // No invented reserve threshold: only regional native minima and an
   // explicitly provided host-calibrated reserve floor.
-  intents.push(...metabolicIntent(v,{reserveFloorUJ:raw.reserveFloorUJ??0}).intentions);
+  if(v.homeostasis){const p=homeostaticPriorities(v,previous?.observations?.find(o=>o.organismId===v.organismId)??null,{reserveFloorUJ:raw.reserveFloorUJ??0});v.forecast=p.forecast;intents.push(...p.intentions);}
+  else intents.push(...metabolicIntent(v,{reserveFloorUJ:raw.reserveFloorUJ??0}).intentions);
  }
  const observed=index(observations,'organismId'),revisions=new Set();
  for(const r of feedback.intakes){

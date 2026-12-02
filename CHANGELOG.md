@@ -2,7 +2,7 @@
 
 ## 1.28.0 — METABOLICA / HOMEOSTASIS (candidate)
 
-Regroupe les incréments postérieurs à INTELLIGENTIA : SAPIENTIA, SOCIETAS, INTENTIO, ACTIO, FABRICATIO, STRUCTURA, ARTIFEX, CONFIGURATIO, événements ZC, AUCTORITAS, ASSIMILATIO et METABOLICA. Lecture des stocks internes et des déficits liquides natifs, reçus d'ingestion uniques, séparation des unités SI et biologiques. [Baseline 257/257](https://github.com/PsiGuardian/ZETA/actions/runs/46956731894). HOMEOSTASIS reste en développement. La version autonome est maintenant déclarée et vérifiable indépendamment du workspace historique. Aucun changement de profil de simulation par défaut.
+Regroupe les incréments postérieurs à INTELLIGENTIA : SAPIENTIA, SOCIETAS, INTENTIO, ACTIO, FABRICATIO, STRUCTURA, ARTIFEX, CONFIGURATIO, événements ZC, AUCTORITAS, ASSIMILATIO et METABOLICA. Lecture des stocks internes et des déficits liquides natifs, reçus d'ingestion uniques, séparation des unités SI et biologiques. [Baseline 257/257](https://github.com/PsiGuardian/ZETA/actions/runs/46956731894). HOMEOSTASIS ajoute la lecture des réserves régionales PERFUSIO, les observations REGENERATIO, des prévisions indicatives et des priorités cognitives bornées. Qualification native en attente. La version autonome est maintenant déclarée et vérifiable indépendamment du workspace historique. Aucun changement de profil de simulation par défaut.
 
 
 ## 1.27.0 — INTELLIGENTIA

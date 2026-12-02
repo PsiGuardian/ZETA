@@ -12,7 +12,7 @@ ZETA possède la décision, la cognition, la biologie et l'apprentissage ; HYDRO
 | ZC / AUCTORITAS | Événements biologiques natifs et locomotion externe opt-in | Monde anatomique commun non qualifié intégralement |
 | ASSIMILATIO | Protection expérimentale contre les consommations écologiques concurrentes | Acquisition seule non viable |
 | METABOLICA | Déficits liquides régionaux, réserves SI, mémoire des reçus d'ingestion | Aucun crédit physiologique arbitraire |
-| HOMEOSTASIS | Incrément en développement | Pas de régulation intégrale qualifiée |
+| HOMEOSTASIS | Observations PERFUSIO / REGENERATIO, prévisions et priorités cognitives régionales | Pas de régulation physique intégrale qualifiée |
 
 Dernière qualification du code antérieur à la promotion des métadonnées : [257/257 tests natifs](https://github.com/PsiGuardian/ZETA/actions/runs/46956731894). Profils historiques, AETAS et versions des simulations inchangés. Aucun déploiement ARKHÉ ni release stable annoncé.
 
@@ -26,7 +26,7 @@ npm run serve
 
 Les tests autonomes ne nécessitent pas HYDROS. Les tests physiques `npm run test:all` exigent un fournisseur injecté conforme. La version autonome est déclarée dans `release-manifest.json` ; `node tools/release.mjs --write` régénère `src/release.js` après mise à jour cohérente de `package.json`. Le workspace historique est un instantané distinct.
 
-Contrats : [ZC](docs/ZC-contract-candidate.md), [AUCTORITAS](docs/AUCTORITAS-candidate.md), [METABOLICA](docs/METABOLICA-candidate.md).
+Contrats : [ZC](docs/ZC-contract-candidate.md), [AUCTORITAS](docs/AUCTORITAS-candidate.md), [METABOLICA](docs/METABOLICA-candidate.md), [HOMEOSTASIS](docs/HOMEOSTASIS-candidate.md).
 
 <details>
 <summary>Historique du README (versions antérieures)</summary>

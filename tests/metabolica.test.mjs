@@ -13,3 +13,32 @@ test('native intake observations are accounted once across successive barriers a
  const v=receiveMetabolicFeedback(restored,{version:1,observations:[p],intakes:[]},next);assert.deepEqual(v.receiptIds,['in']);assert.deepEqual(v.intakes,[]);assert.equal(v.observations[0].workRemainingUJ,50);
  assert.throws(()=>receiveMetabolicFeedback(first,{version:1,observations:[packet],intakes:[]},b));
 });
+
+import {homeostaticPriorities,homeostaticBias} from '../src/homeostasis.mjs';
+function regionalPacket(){
+ const p=structuredClone(packet),n=p.metabolism.vascularNetworks[0],region=(bodyId,remainingUJ,targetWorkUJ)=>({bodyId,remainingUJ,targetWorkUJ,allocatedUJ:remainingUJ,receivedUJ:0,releasedUJ:0,exportedUJ:0,pumpSpentUJ:0,vitalSpentUJ:0,vitalDueUJ:0,unmetVitalUJ:0,vitalRateUJPerS:0,deficitUJ:Math.max(0,targetWorkUJ-remainingUJ),deliveryStatus:remainingUJ<targetWorkUJ?'delivery-deficit':'adequate'});
+ n.perfusion={version:1,networkId:'blood',actorId:'a',physicalTimeS:p.physicalTimeS,unit:'microjoule',actorRemainingUJ:50,actorUnallocatedUJ:10,regionalRemainingUJ:40,regions:[region('a',35,25),region('b',5,25)]};
+ n.regeneration={version:1,networkId:'blood',actorId:'a',physicalTimeS:p.physicalTimeS,regions:[{bodyId:'b',damage:10,integrityPPM:999990,remainingWorkUJ:5,repairPointsPerG:5,repairUJPerG:5,maxUsefulRepairG:2,fundedRepairG:1,repairConstituent:{id:'matrix',revision:1}}]};
+ n.phase='contraction';n.flowStatus='observing';return p;
+}
+test('regional energy and repair priorities are native and bounded; no normalized reserve conversion',()=>{
+ const p=regionalPacket(),before=structuredClone(p),v=observeMetabolica(p),r=homeostaticPriorities(v);
+ assert.deepEqual(p,before);assert.equal(v.homeostasis.unallocatedUJ,10);assert.ok(r.intentions.some(i=>i.kind==='request-regional-allocation'&&i.deficitUJ===20));assert.ok(r.intentions.some(i=>i.kind==='request-perfusion-review'));assert.ok(r.intentions.some(i=>i.kind==='request-repair'&&i.damage===10));
+ assert.equal(r.forecast.vitalForecastUJ,1000);assert.equal(r.forecast.motorForecastUJ,null);assert.deepEqual(homeostaticBias(r.intentions,p.organismId),{explore:.25,rest:.4});assert.deepEqual(homeostaticBias(r.intentions,'foreign'),{explore:0,rest:0});
+ assert.deepEqual(homeostaticPriorities({...v,motorPassive:true}).intentions,[]);assert.equal(v.homeostasis.cycles[0].phase,'contraction');
+});
+test('native regional accounts cannot double allocate or invent repair funding',()=>{
+ for(const mutate of [p=>p.metabolism.vascularNetworks[0].perfusion.actorUnallocatedUJ++,p=>p.metabolism.vascularNetworks[0].perfusion.regions[1].remainingUJ++,p=>p.metabolism.vascularNetworks[0].regeneration.regions[0].fundedRepairG++,p=>{p.metabolism.vascularNetworks[0].perfusion.regions[0].receivedUJ++;p.metabolism.vascularNetworks[0].perfusion.regions[0].allocatedUJ--;}]){const p=regionalPacket();mutate(p);assert.throws(()=>observeMetabolica(p));}
+});
+test('shortage beyond internal surplus yields both redistribution and external search; motor forecast needs adjacent observations',()=>{
+ const p=regionalPacket(),n=p.metabolism.vascularNetworks[0];n.compartments[0].minG=80;n.compartments[1].minG=40;n.compartments[1].deficitG=28;
+ const v=observeMetabolica(p),prev={...v,tick:0,revision:1,physicalTimeS:0,energy:{...v.energy,actuationSpentUJ:0}},current={...v,energy:{...v.energy,actuationSpentUJ:5}};
+ const r=homeostaticPriorities(current,prev);assert.equal(r.forecast.motorForecastUJ,40);assert.ok(r.intentions.some(i=>i.kind==='request-distribution'&&i.deficitG===28));assert.ok(r.intentions.some(i=>i.kind==='seek-liquid'&&i.deficitG===20));
+ assert.equal(homeostaticPriorities(current,{...prev,scope:'other'}).forecast.motorForecastUJ,null);
+});
+test('homeostatic intentions are attached to current feedback and restored deterministically',()=>{
+ const p=regionalPacket(),b={scope:'w',tick:1,revision:2,previousRevision:0,bindings:[{organismId:p.organismId,actorId:'a',bodyId:'a'}]},f={version:1,observations:[p],intakes:[]};
+ const m=receiveMetabolicFeedback(null,f,b);assert.ok(m.intentions.some(i=>i.kind==='request-repair'));assert.equal(m.observations[0].forecast.vitalForecastUJ,1000);
+ const next={...p,tick:2,revision:3},opts={...b,tick:2,revision:3,previousRevision:2},feed={...f,observations:[next]};
+ assert.deepEqual(receiveMetabolicFeedback(m,feed,opts),receiveMetabolicFeedback(structuredClone(m),feed,opts));
+});

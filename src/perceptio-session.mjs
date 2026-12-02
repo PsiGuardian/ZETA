@@ -1,4 +1,5 @@
 import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest,objectiveKey} from './sapientia.mjs';
+import {nexusRelations} from './nexus.mjs';
 import {isFidesEvent,updateFides,assertFides,fidesReport} from './fides.mjs';
 import {cooperationReport} from './cooperatio.mjs';
 import {localSkills,proposeCooperation,respondCooperation} from './societas.mjs';
@@ -161,9 +162,10 @@ export class PerceptioSession {
  socialSkills(observer){const view=this.publicView();this.#sync(view);requireValue(view.individuals.some(a=>a.id===observer));return localSkills(observer,this.#socialRows(observer),view.tick);}
  fidesReport(observer){this.capture();const v=this.publicView();requireValue(v.individuals.some(a=>a.id===observer));const a=this.#fides.get(observer);return a?fidesReport(a,v.tick):[];}
  cooperationReport(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);return cooperationReport(h,this.publicView().tick);}
- cooperationProposal(observer,frames,{cooperativeLearning=false}={}){
+ nexusRelations(observer){this.capture();const v=this.publicView();requireValue(v.individuals.some(a=>a.id===observer));return nexusRelations(this.#fides.get(observer)??null,observer,v.tick);}
+ cooperationProposal(observer,frames,{cooperativeLearning=false,relationalLearning=false}={}){
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
-  return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning});
+  return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning,relationalLearning,fidesArchive:relationalLearning?this.#fides.get(observer):null});
  }
  cooperationResponses(observer,{cooperativeLearning=false}={}){
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);

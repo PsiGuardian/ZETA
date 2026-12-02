@@ -1,4 +1,5 @@
 // SOCIETAS candidate: observer-local requests and independent responses, no executor.
+import {nexusRelations,nexusPriority} from './nexus.mjs';
 import {cooperationReport,cooperationPreference} from './cooperatio.mjs';
 import {agendaCandidates} from './sapientia.mjs';
 import {nativeExperimentalGoal} from './experimentum.mjs';
@@ -61,9 +62,12 @@ export function proposeCooperation(history,rows,frames,tick,physiology,policy={}
  const preference=s=>cooperationPreference(preferences,'requester',s.actor,s.operation);
  const candidates=agendaCandidates(observer,frames).filter(x=>x.urgency>0);
  const observed=localRows(history,tick);
+ const relations=policy.relationalLearning===true?nexusRelations(policy.fidesArchive??null,observer,tick):[];
  for(const c of candidates){
   const sites=new Set(c.frame.context.sites.map(s=>s.id));
-  const possible=skills.filter(s=>s.actor!==observer&&present.has(s.actor)&&preference(s)!=='avoid'&&s.status==='practiced'&&!own.has(s.operation)&&c.frame.context.operations.includes(s.operation)&&observed.some(r=>r.kind==='affordance:'+s.operation&&sites.has(r.subject)&&r.signals.some(v=>v.name==='available-amount'&&v.unit===c.frame.objective.unit&&v.value>v.sigma))).sort((a,b)=>Number(preference(b)==='prefer')-Number(preference(a)==='prefer')||b.successes-a.successes||a.failures-b.failures||cmp(a.actor,b.actor)||cmp(a.operation,b.operation));
+  const localSites=s=>observed.filter(r=>r.kind==='affordance:'+s.operation&&sites.has(r.subject)&&r.signals.some(v=>v.name==='available-amount'&&v.unit===c.frame.objective.unit&&v.value>v.sigma)).map(r=>r.subject);
+  const priority=s=>nexusPriority(relations,s.actor,s.operation,localSites(s));
+  const possible=skills.filter(s=>s.actor!==observer&&present.has(s.actor)&&preference(s)!=='avoid'&&s.status==='practiced'&&!own.has(s.operation)&&c.frame.context.operations.includes(s.operation)&&observed.some(r=>r.kind==='affordance:'+s.operation&&sites.has(r.subject)&&r.signals.some(v=>v.name==='available-amount'&&v.unit===c.frame.objective.unit&&v.value>v.sigma))).sort((a,b)=>Number(preference(b)==='prefer')-Number(preference(a)==='prefer')||priority(b)-priority(a)||b.successes-a.successes||a.failures-b.failures||cmp(a.actor,b.actor)||cmp(a.operation,b.operation));
   if(possible.length){const s=possible[0];return {status:'proposed',request:{id:requestId(observer,s.actor,s.operation,tick),requester:observer,recipient:s.actor,operation:s.operation,tick}};}
  }
  return {status:'no-local-complement',request:null};

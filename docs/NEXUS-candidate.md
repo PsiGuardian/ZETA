@@ -1,0 +1,7 @@
+# NEXUS A — ZETA 1.28.0 candidate
+
+NEX-01: FIDES A CI 299/303 failed due to passing structuredClone directly to Array.map; fixed independently in ed68277, qualification pending.
+NEX-02/03: optional relationalLearning in SOCIETAS and PerceptioSession cooperationProposal. Private FIDES archive only, exact single locally observed eligible affordance site label as context. Ambiguous sites neutral. Existing eligibility, local presence, vital/control/busy constraints and COOPERATIO preference precedence preserved. No recipient-side inference of requester reliability from requester-only FIDES. Ranking only, not a reservation or forced action.
+NEX-04/05/06/07 partial: read-only relation projection from persistent FIDES; minimum two evaluated outcomes; signed priority (2*reliability-1)*2^(-age/64), age since latest evaluated outcome. No forgetting or deletion. This is a heuristic, not calibrated probability; no permanent exclusion and no automatic renewal.
+NEX-08 partial: host diagnostic connected components of supplied observers linked by reciprocal positive recent evidence for matching operation/context; 64-tick recency threshold. Isolates included. No globally assigned memberships or decision feedback. Actual community emergence and cross-community cooperation remain unqualified.
+NEX-09/10 open: synthetic tests only, CI pending. No new checkpoint state or version bump. FIDES host attestations remain trusted and physical verification remains open. No changes outside ZETA.

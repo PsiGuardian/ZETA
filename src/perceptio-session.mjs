@@ -12,6 +12,7 @@ import {discoverConfigurations,compareConfigurations} from './configuratio.mjs';
 import {proposeConfiguration,respondConfiguration,reviewConfiguration} from './configuratio-consent.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
+import {isExplorationEvent,updateExploration,assertExploration,explorationCandidates,openExploration,explorationReport} from './exploratio.mjs';
 import {InventionLab,activityHypotheses,chooseActivityHypothesis} from './inventio.mjs';
 import {assessKnowledge,prepareMetacognitiveForecast} from './metacognitio.mjs';
 import {ConceptMemory,crossModalAnalogies} from './abstractio.mjs';
@@ -22,7 +23,7 @@ import {fuseIndependent} from './perceptio-beliefs.mjs';
 const requireValue=b=>{if(!b)throw new RangeError('PERCEPTIO session');};
 // Trusted host wrapper around an existing native GameBridge. No new simulation laws.
 export class PerceptioSession {
- #bridge; #sensor; #memories=new Map(); #limit; #captured=null; #forecasts=new Map(); #concepts=new Map(); #inventions=new Map(); #agencies=new Map(); #fides=new Map();
+ #bridge; #sensor; #memories=new Map(); #limit; #captured=null; #forecasts=new Map(); #concepts=new Map(); #inventions=new Map(); #agencies=new Map(); #fides=new Map(); #exploration=new Map();
  constructor(bridge,sensor,{limit=64}={}){
   requireValue(typeof bridge?.observe==='function'&&typeof bridge.step==='function'&&typeof bridge.checkpoint==='function'&&typeof sensor==='function'&&Number.isSafeInteger(limit)&&limit>0&&limit<=4096);
   this.#bridge=bridge;this.#sensor=sensor;this.#limit=limit;
@@ -60,10 +61,10 @@ export class PerceptioSession {
   this.#sync(after);if(abstractive||metacognitive)for(const a of after.individuals){const h=this.#memories.get(a.id)?.snapshot();if(h)for(const metric of ['energy','hydration','rest','satiety'])if(Number.isFinite(a.physiology[metric]))this.#learnConcept(a.id,{metric,unit:'native-vital-point'},h,true);}
   return collective?{...after,materialRoutes:structuredClone(observation.materialRoutes??[])}:after;
  }
- #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const id of this.#fides.keys())if(!live.has(id))this.#fides.delete(id);for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);for(const id of this.#forecasts.keys())if(!live.has(id))this.#forecasts.delete(id);for(const id of this.#concepts.keys())if(!live.has(id))this.#concepts.delete(id);for(const id of this.#inventions.keys())if(!live.has(id))this.#inventions.delete(id);for(const id of this.#agencies.keys())if(!live.has(id))this.#agencies.delete(id);}
+ #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const id of this.#exploration.keys())if(!live.has(id))this.#exploration.delete(id);for(const id of this.#fides.keys())if(!live.has(id))this.#fides.delete(id);for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);for(const id of this.#forecasts.keys())if(!live.has(id))this.#forecasts.delete(id);for(const id of this.#concepts.keys())if(!live.has(id))this.#concepts.delete(id);for(const id of this.#inventions.keys())if(!live.has(id))this.#inventions.delete(id);for(const id of this.#agencies.keys())if(!live.has(id))this.#agencies.delete(id);}
  capture(){
   const view=this.publicView();requireValue(view.status==='available');if(this.#captured===view.tick)return {status:'already-captured',tick:view.tick};
-  const next=new Map(),nextFides=new Map();
+  const next=new Map(),nextFides=new Map(),nextExploration=new Map();
   for(const a of view.individuals){
    const old=this.#memories.get(a.id);
    // The sensor port, not the agent, selects accessible observations. No bridge state is passed.
@@ -72,10 +73,13 @@ export class PerceptioSession {
    for(const r of rows){requireValue(r?.tick===view.tick&&typeof r.id==='string'&&!r.id.startsWith('native-vital:')&&typeof r.subject==='string'&&!r.subject.startsWith('native-vital:')&&!r.subject.startsWith('agency:')&&!r.id.startsWith('agency:'));m.ingest(r);}
    const previousFides=this.#fides.get(a.id)??null;
    if(previousFides||rows.some(isFidesEvent))nextFides.set(a.id,updateFides(previousFides,a.id,rows,view.tick));
+   const previousExploration=this.#exploration.get(a.id)??null;
+   const legacy=previousExploration?[]:(old?.snapshot().rows??[]).filter(r=>r.kind.startsWith('pattern:'));
+   if(previousExploration||legacy.length||rows.some(isExplorationEvent))nextExploration.set(a.id,updateExploration(previousExploration,a.id,[...legacy,...rows],view.tick));
    next.set(a.id,m);
   }
   // All memories commit together; a failed sample leaves them unchanged.
-  this.#memories=next;this.#fides=nextFides;this.#captured=view.tick;return {status:'captured',tick:view.tick};
+  this.#memories=next;this.#fides=nextFides;this.#exploration=nextExploration;this.#captured=view.tick;return {status:'captured',tick:view.tick};
  }
  // Private host access only. Do not expose this method as a public client projection.
  privateHistory(observer){this.#sync(this.publicView());return this.#memories.get(observer)?.snapshot()??null;}
@@ -169,6 +173,9 @@ export class PerceptioSession {
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
   return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning,relationalLearning,fidesArchive:relationalLearning?this.#fides.get(observer):null});
  }
+ explorationCandidates(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);const a=this.#exploration.get(observer);return a?explorationCandidates(a,h,this.publicView().tick):[];}
+ explorationReport(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);const a=this.#exploration.get(observer);return a?explorationReport(a,this.publicView().tick):[];}
+ openExploration(observer,options){const c=this.#intentioContext(observer);if(c.policy.controlled||c.policy.busy||!Number.isFinite(c.physiology.energy)||nativeExperimentalGoal({energy:c.physiology.energy,vita:c.physiology}).deficit>65)return null;const a=this.#exploration.get(observer);if(!a)return null;const next=openExploration(a,c.h,c.tick,options);if(next.trial)this.#exploration.set(observer,next.archive);return next.trial;}
  crossModalAnalogies(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);return crossModalAnalogies(h,this.publicView().tick);}
  activityHypotheses(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);return activityHypotheses(h,this.publicView().tick);}
  activityProposal(observer,options){const c=this.#intentioContext(observer);if(c.policy.controlled||c.policy.busy||!Number.isFinite(c.physiology.energy)||nativeExperimentalGoal({energy:c.physiology.energy,vita:c.physiology}).deficit>65)return null;return chooseActivityHypothesis(c.h,c.tick,options);}
@@ -301,7 +308,7 @@ export class PerceptioSession {
   const rows=eventIds.map(id=>{const r=h.rows.find(x=>x.id===id&&x.subject===subject),s=r?.signals.find(x=>x.name===name&&x.unit===unit);requireValue(s);return {id,value:s.value,sigma:s.sigma};});
   return fuseIndependent(rows);
  }
- checkpoint(){const view=this.publicView();this.#sync(view);return {version:1,limit:this.#limit,tick:view.tick,capturedTick:this.#captured,bridge:this.#bridge.checkpoint(),histories:[...this.#memories.values()].map(m=>m.snapshot()),...(this.#fides.size?{fides:structuredClone([...this.#fides.values()])}:{}),...(this.#agencies.size?{agencies:[...this.#agencies.values()].flatMap(books=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#inventions.size?{inventions:[...this.#inventions.values()].flatMap(books=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#concepts.size?{concepts:[...this.#concepts].flatMap(([,books])=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#forecasts.size?{forecasts:[...this.#forecasts].map(([observer,rows])=>({observer,rows:structuredClone(rows)}))}:{})};}
+ checkpoint(){const view=this.publicView();this.#sync(view);return {version:1,limit:this.#limit,tick:view.tick,capturedTick:this.#captured,bridge:this.#bridge.checkpoint(),histories:[...this.#memories.values()].map(m=>m.snapshot()),...(this.#exploration.size?{exploration:structuredClone([...this.#exploration.values()])}:{}),...(this.#fides.size?{fides:structuredClone([...this.#fides.values()])}:{}),...(this.#agencies.size?{agencies:[...this.#agencies.values()].flatMap(books=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#inventions.size?{inventions:[...this.#inventions.values()].flatMap(books=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#concepts.size?{concepts:[...this.#concepts].flatMap(([,books])=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#forecasts.size?{forecasts:[...this.#forecasts].map(([observer,rows])=>({observer,rows:structuredClone(rows)}))}:{})};}
  static restore(s,restoreBridge,sensor){
   requireValue(s?.version===1&&typeof restoreBridge==='function'&&Array.isArray(s.histories));
   const b=restoreBridge(s.bridge),session=new PerceptioSession(b,sensor,{limit:s.limit}),view=session.publicView();
@@ -314,6 +321,7 @@ export class PerceptioSession {
   if(s.agencies!==undefined){requireValue(Array.isArray(s.agencies)&&s.agencies.length<=16*live.size);for(const raw of s.agencies){requireValue(live.has(raw?.observer)&&session.#memories.has(raw.observer)&&raw.tick<=s.tick);const a=MaterialAgency.restore(raw),key=JSON.stringify(a.snapshot().objective),books=session.#agencies.get(raw.observer)??new Map();requireValue(!books.has(key)&&books.size<16&&raw.slot===books.size+1&&(raw.plan===null||[...books.values()].every(b=>b.snapshot().plan===null)));books.set(key,a);session.#agencies.set(raw.observer,books);}}
   if(s.fides!==undefined){requireValue(Array.isArray(s.fides)&&s.fides.length<=live.size&&s.capturedTick!==null);for(const a of s.fides){requireValue(live.has(a?.observer)&&session.#memories.has(a.observer)&&!session.#fides.has(a.observer));assertFides(a,a.observer,s.capturedTick);const h=session.#memories.get(a.observer).snapshot();requireValue(h.rows.filter(isFidesEvent).every(r=>a.rows.some(x=>JSON.stringify(x)===JSON.stringify(r))));session.#fides.set(a.observer,structuredClone(a));}}
   for(const [observer,m] of session.#memories)requireValue(!m.snapshot().rows.some(isFidesEvent)||session.#fides.has(observer));
+  if(s.exploration!==undefined){requireValue(Array.isArray(s.exploration)&&s.exploration.length<=live.size&&s.capturedTick!==null);for(const a of s.exploration){requireValue(live.has(a?.observer)&&session.#memories.has(a.observer)&&!session.#exploration.has(a.observer));assertExploration(a,a.observer,s.capturedTick);const h=session.#memories.get(a.observer).snapshot();requireValue(h.rows.filter(isExplorationEvent).every(r=>[...a.patterns,...a.trials.map(t=>t.outcome).filter(Boolean)].some(x=>JSON.stringify(x)===JSON.stringify(r))));session.#exploration.set(a.observer,structuredClone(a));}}
   session.#captured=s.capturedTick;return session;
  }
 }

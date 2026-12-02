@@ -1,0 +1,9 @@
+# EXPLORATIO A — ZETA 1.28.0 candidate
+
+EXP-01: ACTIVITAS A CI 318/318, run 46982754466.
+EXP-02: private persistent pattern archive integrated into atomic PerceptioSession capture, checkpoint restore, and live-observer cleanup. Legacy visible patterns migrated at next capture. No inherited memory. Current query limited to 128 prior and 32 current patterns; archive itself is unbounded, structural restore trusts checkpoint.
+EXP-03..06 partial: open parameter affordance contract (one named parameter per target/operation, explicit unit/min/nominal/max), current sensor observation only, conflicting parameter descriptions neutralized. Generates sequences of up to three distinct observed operations; nominal and single-parameter endpoint variations; max 128 candidates. No fixed motor, audio or object activity catalogue. No raw movement/audio generation; interval values are hypothetical and not HYDROS limits unless the trusted host actually derives them from physical authority.
+EXP-07: explicit curiosity and deterministic draw, priority to previously untried sequences; at most one opened trial per observer/tick, guarded in session by busy/control/vital constraints. No endogenous curiosity yet, no dispatch.
+EXP-08 partial: later trusted observer-local outcome event binds trial and unique evidence label, records before/after same metric and conservative uncertainty interval; no inferred causal benefit, automatic reward or preference. Unobserved remains unobserved, not failure.
+EXP-09 open: no authenticated HYDROS actuation or receipt binding, no execution authorization. Need COUPLING integration; HYDROS/MORPHOS remain independent.
+EXP-10 four tests including actual native session restore and synthetic outcome/sequence recipes; CI pending. No version bump or changes outside ZETA.

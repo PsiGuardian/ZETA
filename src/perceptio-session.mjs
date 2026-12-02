@@ -2,6 +2,7 @@ import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest,object
 import {localSkills,proposeCooperation,respondCooperation} from './societas.mjs';
 import {proposeIntentio,respondIntentio,reviewIntentio,normalizeIntentio} from './intentio.mjs';
 import {actioIntent} from './actio.mjs';
+import {artifexHypothesis} from './artifex.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {InventionLab} from './inventio.mjs';
@@ -231,6 +232,8 @@ export class PerceptioSession {
   }
   return this.#stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true,materialNavigation:true},routes);
  }
+ // A local geometric candidate is not a social agreement or a motor permission.
+ artifexHypothesis(observer,goal){const c=this.#intentioContext(observer);return artifexHypothesis(c.h,goal,c.tick,c.physiology,c.policy);}
  // Reports describe only this individual's own practice and identified witnesses.
  materialPractice(observer){this.#sync(this.publicView());const books=this.#inventions.get(observer);return summarizePractice(books?[...books.values()].flatMap(b=>b.snapshot().rows):[]);}
  materialTradition(observer,objective){

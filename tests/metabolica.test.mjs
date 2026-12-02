@@ -90,3 +90,21 @@ test('optional resource sightings feed the same metabolic barrier, never current
  const next={...p,tick:2,revision:3},opts={...b,tick:2,revision:3,previousRevision:2},z=receiveMetabolicFeedback(a,{version:1,observations:[next],intakes:[]},opts);assert.equal(z.sustentatio.plans[0].status,'no-current-source');
  assert.deepEqual(z,receiveMetabolicFeedback(structuredClone(a),{version:1,observations:[next],intakes:[]},opts));
 });
+
+test('SUSTENTATIO adapts a local source preference after two unfavorable receipt associations',()=>{
+ const make=(tick,revision,a,b)=>{
+  const p=regionalPacket(),n=p.metabolism.vascularNetworks[0];
+  p.tick=tick;p.revision=revision;p.metabolism.massKg=4+(a+b)/1000;p.metabolism.totals[1].liquidG=a+b;
+  for(const [i,g,min] of [[0,a,80],[1,b,40]]){const s=p.metabolism.segments[i],c=n.compartments[i];s.massKg=2+g/1000;s.constituents[1].liquidG=g;Object.assign(c,{minG:min,liquidG:g,deficitG:Math.max(0,min-g),capacityRemainingG:c.maxG-g,pressurePa:g*10});}
+  return p;
+ };
+ const binding={organismId:packet.organismId,actorId:'a',bodyId:'a',position:{x:0,z:0}};
+ const source=(tick,revision,bodyId,x)=>({version:1,scope:'w',tick,revision,organismId:binding.organismId,actorId:'a',bodyId,constituent:ref,phase:'liquid',availableG:100,position:{x,z:0},frame:'natura-world',status:'observed'});
+ const receipt=(tick,revision)=>({version:1,scope:'w',tick,organismId:binding.organismId,actorId:'a',nativeReceiptId:'bad-'+tick,fromRevision:revision-1,revision,from:'near',to:'b',constituent:ref,phase:'liquid',grams:5,handlingWorkUJ:10,workCreditedUJ:0,energyConversion:null,biologicalCreditAuthorized:false});
+ const feed=(previous,tick,revision,previousRevision,a,b,intakes=[])=>receiveMetabolicFeedback(previous,{version:1,observations:[make(tick,revision,a,b)],intakes,resources:[source(tick,revision,'near',1),source(tick,revision,'far',3)]},{scope:'w',tick,revision,previousRevision,bindings:[binding]});
+ const a=feed(null,1,2,0,88,12),b=feed(a,2,3,2,89,7,[receipt(2,3)]),c=feed(b,3,4,3,90,2,[receipt(3,4)]);
+ assert.equal(a.sustentatio.plans[0].candidates[0].source.bodyId,'near');
+ assert.equal(b.sustentatio.plans[0].candidates[0].source.bodyId,'near');
+ const plan=c.sustentatio.plans[0];assert.equal(plan.responses[0].worsened,2);assert.equal(plan.candidates[0].source.bodyId,'far');assert.equal(plan.candidates[0].accessConfirmed,false);
+ assert.deepEqual(c,feed(structuredClone(b),3,4,3,90,2,[receipt(3,4)]));
+});

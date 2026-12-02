@@ -15,3 +15,5 @@ The existing checkpoint capture clock remains the last external sample tick. Res
 
 ## Promotion du framework
 Le candidat f13db2bf8f2f31aa350c4bc6f4b7af56883c9320 a passé 171/171 tests natifs, dont 11 nouveaux tests EXPERIMENTUM depuis 1.20.0 après le port REPRESENTATION (160 tests). La restauration native après auto-observation est validée. Version de package promue à 1.21.0 sans modification du profil de simulation CIRCULATIO 1.18.0. La CI post-promotion est distincte. La boucle native couvre les actions existantes et les observations vitales ; la sélection autonome d'une nouvelle transformation matérielle HYDROS, la calibration et la causalité expérimentale restent des travaux ouverts. Aucune activation automatique dans ARKHÉ.
+
+Post-promotion : [CI native 171/171 réussie](https://github.com/PsiGuardian/ZETA/actions/runs/46840998086), runtime e6d6ffe4af3707a2b83b4a80e8f46e90db9b59b6.

@@ -47,3 +47,6 @@ Recette pierres/boue : premiers essais contrôlés dès que les ports matériels
 
 ### État de publication ASSOCIATIO
 1.20.0 publié : [commit beec053](https://github.com/PsiGuardian/ZETA/commit/beec053733c52a4852a420f68143a3b9976d33ee), [CI native 155/155](https://github.com/PsiGuardian/ZETA/actions/runs/46836764388), [rapport et limites](docs/ASSOCIATIO-validation.md). Prochain jalon autonome : 1.21.0 EXPERIMENTUM. Les objectifs autonomes, la génération d'hypothèses, les actions matérielles et la reproduction multi-opération demeurent des travaux distincts.
+
+### État de publication EXPERIMENTUM
+1.21.0 publié : [commit e6d6ffe](https://github.com/PsiGuardian/ZETA/commit/e6d6ffe4af3707a2b83b4a80e8f46e90db9b59b6), [CI native](https://github.com/PsiGuardian/ZETA/actions/runs/46840998086), [rapport et limites](docs/EXPERIMENTUM-candidate.md). Objectifs vitaux, exploration opt-in, observation propre et rejeu vérifiés. Prochain jalon autonome : 1.22.0 PRAEVISIO. La découverte d'opérations physiques inédites et la causalité expérimentale restent distinctes.

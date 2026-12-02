@@ -86,3 +86,42 @@ export function nativeStrategy(history,agent,{tick,eligible}={}){
  const p=planStrategy({state:{facts:[],resources},goal:{facts:[],resources:{[goal.metric]:target}},actions,budget:4,maxDepth:4,maxExpanded:256,ceilings});
  return p.status==='planned'&&p.steps.length?{...p,operation:p.steps[0].operation,metric:goal.metric,bias:.18}:null;
 }
+
+// Persist the local planning cursor, not a physical transaction or an executor.
+// After an ambiguous result, the same pending intention must be reconciled or explicitly abandoned.
+export class StrategicAgenda{
+ #observer;#goal;#actions;#budget;#excluded=[];#pending=null;#sequence=0;#tick=-1;
+ constructor({observer,goal,actions,budget}){
+  check(id(observer)&&Array.isArray(actions)&&actions.length<=128&&nat(budget));this.#observer=observer;this.#goal=normalizeState(goal);this.#actions=Array.from(actions,normalizeAction).sort((a,b)=>cmp(a.id,b.id));check(new Set(this.#actions.map(a=>a.id)).size===this.#actions.length);this.#budget=budget;
+ }
+ propose(observedState,tick){
+  check(nat(tick)&&tick>=this.#tick);
+  if(this.#pending)return {status:'pending',intent:structuredClone(this.#pending)};
+  const plan=planStrategy({state:observedState,goal:this.#goal,actions:this.#actions,budget:this.#budget,excluded:this.#excluded});
+  this.#tick=tick;
+  if(plan.status!=='planned'||!plan.steps.length)return {status:plan.status==='planned'?'goal-observed':plan.status,plan};
+  const a=this.#actions.find(a=>a.id===plan.steps[0].id),sequence=this.#sequence+1;check(nat(sequence));
+  this.#sequence=sequence;this.#pending={sequence,observer:this.#observer,tick,actionId:a.id,operation:a.operation,cost:a.cost};
+  return {status:'proposed',intent:structuredClone(this.#pending),plan};
+ }
+ settle({sequence,tick,status,evidence,observedState}={}){
+  check(this.#pending&&sequence===this.#pending.sequence&&nat(tick)&&tick>=this.#tick&&tick>=this.#pending.tick&&['observed-success','observed-failure','uncertain'].includes(status));
+  const evidenceIds=list(evidence);check(evidenceIds.length>0);
+  const state=normalizeState(observedState);this.#tick=tick;
+  if(status==='uncertain')return {status:'pending',intent:structuredClone(this.#pending)};
+  const a=this.#actions.find(a=>a.id===this.#pending.actionId);
+  // A positive observation is not enough if the required observable effect is missing.
+  const effective=status==='observed-success'&&a.adds.every(x=>state.facts.includes(x))&&a.removes.every(x=>!state.facts.includes(x));
+  this.#budget-=a.cost; // cost is a planning allowance, not a physical debit
+  if(!effective)this.#excluded=list([...new Set([...this.#excluded,a.id])]);
+  this.#pending=null;
+  return {status:effective?'observed':'replan',goalObserved:reached(state,this.#goal),evidence:evidenceIds};
+ }
+ snapshot(){return structuredClone({version:1,observer:this.#observer,goal:this.#goal,actions:this.#actions,budget:this.#budget,excluded:this.#excluded,pending:this.#pending,sequence:this.#sequence,tick:this.#tick});}
+ static restore(x){
+  check(x?.version===1&&nat(x.sequence)&&(x.tick===-1||nat(x.tick))&&(x.tick!==-1||x.sequence===0));
+  const a=new StrategicAgenda(x);a.#excluded=list(x.excluded);check(a.#excluded.every(id=>a.#actions.some(op=>op.id===id)));
+  if(x.pending!==null){const p=x.pending,op=a.#actions.find(op=>op.id===p?.actionId);check(op&&op.admissible&&p.observer===x.observer&&p.sequence===x.sequence&&p.sequence>0&&nat(p.tick)&&p.tick<=x.tick&&p.operation===op.operation&&p.cost===op.cost&&p.cost<=x.budget&&!a.#excluded.includes(op.id));a.#pending={sequence:p.sequence,observer:p.observer,tick:p.tick,actionId:p.actionId,operation:p.operation,cost:p.cost};}
+  a.#sequence=x.sequence;a.#tick=x.tick;return a;
+ }
+}

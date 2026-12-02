@@ -14,7 +14,24 @@ export class PerceptioSession {
  step(n=1){this.#bridge.step(n);this.#sync(this.publicView());return this.publicView();}
  // The native engine remains the decision owner. Capture happens before its next tick.
  stepAssociated(goal){requireValue(typeof this.#bridge.stepWithAssociations==='function');this.capture();this.#bridge.stepWithAssociations([...this.#memories.values()].map(m=>m.snapshot()),goal);const view=this.publicView();this.#sync(view);return view;}
- stepExperimental(){requireValue(typeof this.#bridge.stepWithExperiments==='function');this.capture();this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()));const view=this.publicView();this.#sync(view);return view;}
+ stepExperimental(){
+  requireValue(typeof this.#bridge.stepWithExperiments==='function');
+  this.capture();
+  const before=publicIndividuals(this.#bridge.observe());
+  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()));
+  const after=publicIndividuals(observation);
+  const old=new Map(before.individuals.map(a=>[a.id,a])),actions=new Map(observation.agents.map(a=>[observation.worldId+':human:'+a.id,a.action]));
+  // Only an individual's own vital measurements; no audit provenance, hidden environment or other minds.
+  const signals=a=>['energy','hydration','rest','satiety'].filter(k=>Number.isFinite(a.physiology[k])).map(name=>({name,unit:'native-vital-point',value:Math.round(a.physiology[name]),sigma:.5}));
+  for(const a of after.individuals){
+   const b=old.get(a.id),m=this.#memories.get(a.id),operation=actions.get(a.id);
+   if(!b||!m||!['forage','explore','experiment','rest'].includes(operation))continue;
+   const subject='native-vital:'+before.tick;
+   m.ingest({id:subject+':action',observer:a.id,subject,kind:'self-action:'+operation,tick:before.tick,signals:signals(b)});
+   m.ingest({id:subject+':outcome',observer:a.id,subject,kind:'self-outcome:'+operation,tick:after.tick,signals:signals(a)});
+  }
+  this.#sync(after);return after;
+ }
  #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);}
  capture(){
   const view=this.publicView();requireValue(view.status==='available');if(this.#captured===view.tick)return {status:'already-captured',tick:view.tick};
@@ -24,7 +41,7 @@ export class PerceptioSession {
    // The sensor port, not the agent, selects accessible observations. No bridge state is passed.
    const rows=this.#sensor({observer:a.id,tick:view.tick});requireValue(Array.isArray(rows)&&rows.length<=this.#limit);
    const m=old?EventMemory.restore(old.snapshot(),()=>true):new EventMemory(a.id,()=>true,this.#limit);
-   for(const r of rows){requireValue(r?.tick===view.tick);m.ingest(r);}
+   for(const r of rows){requireValue(r?.tick===view.tick&&typeof r.id==='string'&&!r.id.startsWith('native-vital:')&&typeof r.subject==='string'&&!r.subject.startsWith('native-vital:'));m.ingest(r);}
    next.set(a.id,m);
   }
   // All memories commit together; a failed sample leaves them unchanged.

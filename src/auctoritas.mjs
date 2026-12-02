@@ -1,3 +1,4 @@
+import {advanceHereditas,assertHereditas} from './hereditas.mjs';
 import {assertVitalTradition} from './traditio-vitalis.mjs';
 import {assertSustentatio} from './sustentatio.mjs';
 import {assertPerennitas} from './perennitas.mjs';
@@ -53,7 +54,10 @@ export function prepareAuthority(s,c,physics,worldId,batch){
   outcomes.push({organismId,actorId:r.actorId,bodyId:r.bodyId,tick:s.tick,revision:batch.revision,from,position,distanceM:previous?distanceM:null,command:copy(command),status:previous?'observed':'initial-binding'});
  }
  check(bindings.length<=100000);
+ const nativeSocial=batch.metabolicFeedback?.vitalEncounters!==undefined||old.metabolic?.hereditas!==undefined;
+ if(nativeSocial)check(s.vita?.lineage&&batch.metabolicFeedback&&batch.metabolicFeedback.vitalExchanges===undefined);
  const metabolic=batch.metabolicFeedback===undefined?null:receiveMetabolicFeedback(old.metabolic??null,batch.metabolicFeedback,{scope:batch.scope,tick:s.tick,revision:batch.revision,previousRevision:old.revision,bindings:outcomes});
+ if(nativeSocial)Object.assign(metabolic,advanceHereditas(old.metabolic??null,metabolic,batch.metabolicFeedback.vitalEncounters??[],{worldId,lineage:s.vita.lineage}));
  check((old.metabolic===undefined||metabolic!==null)&&(!metabolic||c.subsistenceAuthority==='external-acquisition-v1'));
  return {changes,ledger:{version:1,worldId,scope:batch.scope,revision:batch.revision,previousRevision:old.revision,tick:s.tick,bindings:bindings.sort((a,b)=>order(a.organismId,b.organismId)),intents:[],outcomes:outcomes.sort((a,b)=>order(a.organismId,b.organismId)),...(metabolic?{metabolic}: {})}};
 }
@@ -88,5 +92,6 @@ export function assertAuthority(s,c){
   if(m.perennitas!==undefined){check(m.maintenance!==undefined);assertPerennitas(m.perennitas,m);}
   if(m.sustentatio!==undefined){check(m.perennitas!==undefined);assertSustentatio(m.sustentatio,m,x.outcomes);}
   if(m.vitalTradition!==undefined){check(m.sustentatio!==undefined);assertVitalTradition(m.vitalTradition,m);}
+  if(m.hereditas!==undefined){check(s.vita?.lineage);assertHereditas(m.hereditas,m,{worldId:x.worldId,lineage:s.vita.lineage});}
  }
 }

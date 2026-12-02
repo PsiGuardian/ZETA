@@ -1,3 +1,4 @@
+import {regulationReport,regulatoryBias} from './regulatio.mjs';
 import {homeostaticBias} from './homeostasis.mjs';
 import {initAuthority,prepareAuthority,applyAuthority,locomotionIntent,finishAuthority,assertAuthority} from './auctoritas.mjs';
 import {routeEvidence,materialRoutePlan} from './sapientia.mjs';
@@ -228,7 +229,7 @@ export class ZetaEngine {
       if(!peers.length){scores[3]=-Infinity;scores[4]=-Infinity;}
       if(a.energy<14)scores[2]-=1;
       if(c.biology)vitaScores(a,cell,peers,scores,t);if(c.physiology)physiologyScores(a,cell,peers,scores);if(cp)circulationScores(a,scores);
-      if(external&&s.auctoritas.metabolic?.observations.some(v=>v.organismId===s.auctoritas.worldId+':human:'+a.id&&v.homeostasis)){const b=homeostaticBias(s.auctoritas.metabolic.intentions,s.auctoritas.worldId+':human:'+a.id);scores[1]+=b.explore;scores[5]+=b.rest;}
+      if(external&&s.auctoritas.metabolic?.observations.some(v=>v.organismId===s.auctoritas.worldId+':human:'+a.id&&v.homeostasis)){const b=homeostaticBias(s.auctoritas.metabolic.intentions,s.auctoritas.worldId+':human:'+a.id);scores[1]+=b.explore;scores[5]+=b.rest+regulatoryBias(regulationReport(s.auctoritas.metabolic.regulation,s.auctoritas.worldId+':human:'+a.id)).rest;}
       if(c.echo){const bias=echoBias(a,t);for(let i=0;i<scores.length;i++)scores[i]+=bias[i];scores[1]+=inquiryBias(a,t);scores[2]+=inquiryBias(a,t);}
       const baseScores=a.id===this._traceId?scores.slice():null;
       if(local){const i=ACTIONS.indexOf(local);scores[i]+=.65;}

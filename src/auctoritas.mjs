@@ -1,3 +1,4 @@
+import {assertRegulatio} from './regulatio.mjs';
 import {receiveMetabolicFeedback} from './metabolica.mjs';
 // ZC external authority candidate: consume confirmed native poses once, emit intentions only.
 const check=b=>{if(!b)throw RangeError('AUCTORITAS invalid external locomotion boundary');};
@@ -77,5 +78,6 @@ export function assertAuthority(s,c){
  if(x.metabolic!==undefined){const m=x.metabolic;check(c.subsistenceAuthority==='external-acquisition-v1'&&m.version===1&&m.scope===x.scope&&m.tick===x.tick&&m.revision===x.revision&&Array.isArray(m.receiptIds)&&m.receiptIds.length<=4096&&new Set(m.receiptIds).size===m.receiptIds.length&&m.receiptIds.every(token)&&Array.isArray(m.observations)&&Array.isArray(m.intentions)&&Array.isArray(m.intakes));
   for(const v of m.observations)check(byId.get(v.organismId)?.actorId===v.actorId&&v.scope===x.scope&&v.tick===x.tick&&v.revision===x.revision);
   for(const r of m.intakes)check(m.receiptIds.includes(r.nativeReceiptId)&&r.biologicalCreditAuthorized===false&&r.revision<=x.revision&&r.fromRevision>=x.previousRevision);
+  if(m.regulation!==undefined)assertRegulatio(m.regulation,m);
  }
 }

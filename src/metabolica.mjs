@@ -1,3 +1,4 @@
+import {updateRegulatio,assertRegulatio} from './regulatio.mjs';
 import {regionalHomeostasis,homeostaticPriorities} from './homeostasis.mjs';
 // METABOLICA: cognitive observation of SI native reserves, not a physical writer.
 const check=b=>{if(!b)throw RangeError('METABOLICA observation boundary');};
@@ -68,5 +69,7 @@ export function receiveMetabolicFeedback(previous,feedback,{scope,tick,revision,
   seen.add(r.nativeReceiptId);revisions.add(r.revision);received.push(copy(r));
  }
  check(seen.size<=4096);
- return {version:1,scope,tick,revision,observations:observations.sort((a,b)=>sort(a.organismId,b.organismId)),intentions:intents.sort((a,b)=>sort(a.organismId,b.organismId)||sort(a.kind,b.kind)),intakes:received.sort((a,b)=>a.revision-b.revision),receiptIds:[...seen].sort(sort)};
+ const result={version:1,scope,tick,revision,observations:observations.sort((a,b)=>sort(a.organismId,b.organismId)),intentions:intents.sort((a,b)=>sort(a.organismId,b.organismId)||sort(a.kind,b.kind)),intakes:received.sort((a,b)=>a.revision-b.revision),receiptIds:[...seen].sort(sort)};
+ if(previous?.regulation||observations.some(v=>v.homeostasis)){result.regulation=updateRegulatio(previous?.regulation??null,result);assertRegulatio(result.regulation,result);}
+ return result;
 }

@@ -37,3 +37,20 @@ export function compareContexts(history,goal,left,right){
  const other=new Map(b.map(r=>[r.operation,r]));
  return a.flatMap(x=>{const y=other.get(x.operation);if(!y||!x.selfEvidence.length||!y.selfEvidence.length||x.selfEvidence.some(id=>y.selfEvidence.includes(id)))return [];return [{operation:x.operation,left:x,right:y,predictionDifference:y.prediction-x.prediction,causalStatus:'unproven'}];});
 }
+
+// Native vital variables use the existing 0..100 scale. Policy, not physiology.
+export function nativeExperimentalGoal(agent){
+ const needs=[['energy',agent?.energy],['hydration',agent?.vita?.hydration],['rest',agent?.vita?.rest],['satiety',agent?.vita?.satiety]];
+ check(needs[0][1]!==undefined&&needs.every(([,v])=>v===undefined||Number.isFinite(v)&&v>=0&&v<=100));
+ const available=needs.filter(([,v])=>v!==undefined).sort((a,b)=>a[1]-b[1]||order(a[0],b[0]));
+ const [metric,value]=available[0];return {metric,unit:'native-vital-point',direction:1,minimum:0,deficit:100-value};
+}
+export function nativeProbe(history,agent,{eligible,draw}={}){
+ check(Array.isArray(eligible)&&Number.isFinite(draw)&&draw>=0&&draw<1&&Number.isFinite(agent.curiosity)&&agent.curiosity>=0&&agent.curiosity<=1);
+ const goal=nativeExperimentalGoal(agent);
+ // No exploratory bonus during critical depletion. Cost is a declared score policy, not joules.
+ if(agent.energy<35||goal.deficit>65||draw>=agent.curiosity)return null;
+ const candidates=eligible.map(operation=>({id:operation,operation,admissible:true,cost:.025}));
+ const p=planProbe(history,goal,{candidates,budget:.025,informationValue:agent.curiosity}).proposal;
+ return p?{...p,goal,bias:Math.min(.25,p.net)*agent.curiosity}:null;
+}

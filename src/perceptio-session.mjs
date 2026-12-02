@@ -14,6 +14,7 @@ export class PerceptioSession {
  step(n=1){this.#bridge.step(n);this.#sync(this.publicView());return this.publicView();}
  // The native engine remains the decision owner. Capture happens before its next tick.
  stepAssociated(goal){requireValue(typeof this.#bridge.stepWithAssociations==='function');this.capture();this.#bridge.stepWithAssociations([...this.#memories.values()].map(m=>m.snapshot()),goal);const view=this.publicView();this.#sync(view);return view;}
+ stepExperimental(){requireValue(typeof this.#bridge.stepWithExperiments==='function');this.capture();this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()));const view=this.publicView();this.#sync(view);return view;}
  #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);}
  capture(){
   const view=this.publicView();requireValue(view.status==='available');if(this.#captured===view.tick)return {status:'already-captured',tick:view.tick};

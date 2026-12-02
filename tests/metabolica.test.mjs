@@ -161,3 +161,24 @@ test('HEREDITAS through AUCTORITAS: postnatal offer and independent consent from
  const bad=structuredClone(state);bad.auctoritas.metabolic.hereditas.provenance=[];assert.throws(()=>assertAuthority(bad,config));
  const e=next(state,batch(24,4,15,7,[receipt(24,4,1)]));assert.equal(e.vitalTradition.plans[1].recommendation,null);assert.equal(e.vitalTradition.learners[1].practices[0].outcomes[0].outcome,'worsened');
 });
+
+import {assertCultura,culturalResponses} from '../src/cultura-vitalis.mjs';
+test('CULTURA retains personal intake associations beyond 16 frames; contextual variation and adverse evidence change preferences',()=>{
+ const binding={organismId:packet.organismId,actorId:'a',bodyId:'a',position:{x:0,z:0}};
+ const make=(tick,b,min=40)=>{
+  const p=regionalPacket(),n=p.metabolism.vascularNetworks[0];p.tick=tick;p.revision=tick+1;p.metabolism.massKg=4+(88+b)/1000;p.metabolism.totals[1].liquidG=88+b;
+  for(const [i,g,minimum] of [[0,88,80],[1,b,min]]){const s=p.metabolism.segments[i],c=n.compartments[i];s.massKg=2+g/1000;s.constituents[1].liquidG=g;Object.assign(c,{minG:minimum,liquidG:g,deficitG:Math.max(0,minimum-g),capacityRemainingG:c.maxG-g,pressurePa:g*10});}
+  return p;
+ };
+ const receipt=tick=>({version:1,scope:'w',tick,organismId:binding.organismId,actorId:'a',nativeReceiptId:'cvi-'+tick,fromRevision:tick,revision:tick+1,from:'spring',to:'b',constituent:ref,phase:'liquid',grams:5,handlingWorkUJ:10,workCreditedUJ:0,energyConversion:null,biologicalCreditAuthorized:false});
+ const feed=(previous,tick,b,withIntake=false,min=40,missing=false)=>receiveMetabolicFeedback(previous,{version:1,observations:missing?[]:[make(tick,b,min)],intakes:withIntake?[receipt(tick)]:[],resources:missing?[]:['near','spring'].map((bodyId,i)=>({version:1,scope:'w',tick,revision:tick+1,organismId:binding.organismId,actorId:'a',bodyId,constituent:ref,phase:'liquid',availableG:100,position:{x:i?3:1,z:0},frame:'natura-world',status:'observed'})),cultura:true},{scope:'w',tick,revision:tick+1,previousRevision:previous?.revision??0,bindings:[binding]});
+ let m=feed(null,1,2);m=feed(m,2,7,true);m=feed(m,3,12,true);assert.equal(m.sustentatio.plans[0].candidates[0].source.bodyId,'spring');
+ for(let tick=4;tick<=24;tick++)m=feed(m,tick,12);
+ assert.equal(m.sustentatio.tracks[0].frames.length,16);assert.equal(m.cultura.individuals[0].rows.length,2);assert.equal(m.sustentatio.plans[0].candidates[0].source.bodyId,'spring');
+ m=feed(m,25,12,false,41);assert.deepEqual(culturalResponses(m,binding.organismId),[]);assert.equal(m.sustentatio.plans[0].candidates[0].source.bodyId,'near');
+ m=feed(m,26,12,false,40);assert.equal(m.sustentatio.plans[0].candidates[0].source.bodyId,'spring');
+ m=feed(m,27,12,false,40,true);assert.equal(m.cultura.individuals[0].rows.length,2);assert.deepEqual(m.sustentatio.plans,[]);
+ m=feed(m,28,12);assert.equal(m.sustentatio.plans[0].candidates[0].source.bodyId,'spring');
+ const prior=structuredClone(m);m=feed(m,29,11,true);assert.deepEqual(m,feed(prior,29,11,true));assert.equal(m.sustentatio.plans[0].candidates[0].source.bodyId,'near');
+ assert.equal(assertCultura(m.cultura,m,[binding]),true);const bad=structuredClone(m.cultura);bad.individuals[0].rows.at(-1).outcome='improved';assert.throws(()=>assertCultura(bad,m,[binding]));
+});

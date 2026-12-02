@@ -1,3 +1,4 @@
+import {assertCultura} from './cultura-vitalis.mjs';
 import {advanceHereditas,assertHereditas} from './hereditas.mjs';
 import {assertVitalTradition} from './traditio-vitalis.mjs';
 import {assertSustentatio} from './sustentatio.mjs';
@@ -90,6 +91,7 @@ export function assertAuthority(s,c){
   if(m.regulation!==undefined)assertRegulatio(m.regulation,m);
   if(m.maintenance!==undefined)check(m.regulation!==undefined&&JSON.stringify(m.maintenance)===JSON.stringify(maintenanceFeedback(m)));
   if(m.perennitas!==undefined){check(m.maintenance!==undefined);assertPerennitas(m.perennitas,m);}
+  if(m.cultura!==undefined){check(m.sustentatio!==undefined);assertCultura(m.cultura,m,x.outcomes);}
   if(m.sustentatio!==undefined){check(m.perennitas!==undefined);assertSustentatio(m.sustentatio,m,x.outcomes);}
   if(m.vitalTradition!==undefined){check(m.sustentatio!==undefined);assertVitalTradition(m.vitalTradition,m);}
   if(m.hereditas!==undefined){check(s.vita?.lineage);assertHereditas(m.hereditas,m,{worldId:x.worldId,lineage:s.vita.lineage});}

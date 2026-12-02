@@ -1,3 +1,4 @@
+import {culturalResponses} from './cultura-vitalis.mjs';
 import {regulationReport} from './regulatio.mjs';
 // SUSTENTATIO v1: private, attested resource sightings; proposals, not access.
 const check=b=>{if(!b)throw RangeError('SUSTENTATIO resource observation');};
@@ -41,7 +42,7 @@ function observedPreference(evidence,need,r){
 }
 function plans(tracks,current){
  return tracks.map(t=>{
-  const last=t.frames.at(-1),v=current.observations.find(v=>v.organismId===t.organismId),p=current.perennitas.plans.find(p=>p.organismId===t.organismId),needs=p?.resourceNeeds??[],candidates=[],responses=responseEvidence(t,current);
+  const last=t.frames.at(-1),v=current.observations.find(v=>v.organismId===t.organismId),p=current.perennitas.plans.find(p=>p.organismId===t.organismId),needs=p?.resourceNeeds??[],candidates=[],responses=current.cultura?culturalResponses(current,t.organismId):responseEvidence(t,current);
   if(!v.motorPassive)for(const need of needs.filter(n=>n.kind==='liquid')){
    const sources=last.sightings.filter(r=>r.phase==='liquid'&&r.availableG>0&&eq(r.constituent,need.constituent));
    const ranked=sources.map(r=>({bodyId:r.bodyId,constituent:copy(r.constituent),availableG:r.availableG,position:copy(r.position),observedPreference:observedPreference(responses,need,r),distanceM:Math.hypot(r.position.x-last.position.x,r.position.z-last.position.z)})).filter(r=>Number.isFinite(r.distanceM)).sort((a,b)=>Number(b.availableG>=need.deficitG)-Number(a.availableG>=need.deficitG)||b.observedPreference-a.observedPreference||a.distanceM-b.distanceM||order(a.bodyId,b.bodyId));
@@ -69,6 +70,7 @@ export function updateSustentatio(previous,current,resources,bindings){
  tracks.sort((a,b)=>order(a.organismId,b.organismId));
  return {version:1,scope,tick,revision,tracks,plans:plans(tracks,current)};
 }
+export function refreshSustentatioPlans(memory,current){return {...memory,plans:plans(memory.tracks,current)};}
 export function assertSustentatio(memory,current,bindings){
  check(memory?.version===1&&memory.scope===current.scope&&memory.tick===current.tick&&memory.revision===current.revision&&Array.isArray(memory.tracks));
  const ids=new Set(current.receiptIds??[]),used=new Set();

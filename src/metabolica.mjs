@@ -1,3 +1,5 @@
+import {updateCultura} from './cultura-vitalis.mjs';
+import {refreshSustentatioPlans} from './sustentatio.mjs';
 import {updateVitalTradition} from './traditio-vitalis.mjs';
 import {updateSustentatio,assertSustentatio} from './sustentatio.mjs';
 import {updatePerennitas,assertPerennitas} from './perennitas.mjs';
@@ -75,7 +77,10 @@ export function receiveMetabolicFeedback(previous,feedback,{scope,tick,revision,
  const result={version:1,scope,tick,revision,observations:observations.sort((a,b)=>sort(a.organismId,b.organismId)),intentions:intents.sort((a,b)=>sort(a.organismId,b.organismId)||sort(a.kind,b.kind)),intakes:received.sort((a,b)=>a.revision-b.revision),receiptIds:[...seen].sort(sort)};
  if(previous?.regulation||observations.some(v=>v.homeostasis)){result.regulation=updateRegulatio(previous?.regulation??null,result);assertRegulatio(result.regulation,result);}
  if(result.regulation){result.maintenance=maintenanceFeedback(result);result.perennitas=updatePerennitas(previous?.perennitas??null,result);assertPerennitas(result.perennitas,result);}
- if(feedback.resources!==undefined||previous?.sustentatio){check(result.perennitas);result.sustentatio=updateSustentatio(previous?.sustentatio??null,result,feedback.resources??[],bindings);assertSustentatio(result.sustentatio,result,bindings);}
+ if(feedback.resources!==undefined||previous?.sustentatio){check(result.perennitas);result.sustentatio=updateSustentatio(previous?.sustentatio??null,result,feedback.resources??[],bindings);}
+ if(feedback.cultura!==undefined)check(feedback.cultura===true);
+ if(feedback.cultura===true||previous?.cultura){check(result.sustentatio);result.cultura=updateCultura(previous?.cultura??null,result,bindings);result.sustentatio=refreshSustentatioPlans(result.sustentatio,result);}
+ if(result.sustentatio)assertSustentatio(result.sustentatio,result,bindings);
  if(feedback.vitalExchanges!==undefined||previous?.vitalTradition){check(result.sustentatio);result.vitalTradition=updateVitalTradition(previous,result,feedback.vitalExchanges??[]);}
  return result;
 }

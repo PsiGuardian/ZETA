@@ -26,7 +26,7 @@ npm run serve
 
 Les tests autonomes ne nécessitent pas HYDROS. Les tests physiques `npm run test:all` exigent un fournisseur injecté conforme. La version autonome est déclarée dans `release-manifest.json` ; `node tools/release.mjs --write` régénère `src/release.js` après mise à jour cohérente de `package.json`. Le workspace historique est un instantané distinct.
 
-Contrats : [ZC](docs/ZC-contract-candidate.md), [AUCTORITAS](docs/AUCTORITAS-candidate.md), [METABOLICA](docs/METABOLICA-candidate.md), [HOMEOSTASIS](docs/HOMEOSTASIS-candidate.md), [REGULATIO](docs/REGULATIO-candidate.md).
+Contrats : [ZC](docs/ZC-contract-candidate.md), [AUCTORITAS](docs/AUCTORITAS-candidate.md), [METABOLICA](docs/METABOLICA-candidate.md), [HOMEOSTASIS](docs/HOMEOSTASIS-candidate.md), [REGULATIO](docs/REGULATIO-candidate.md), [MAINTENTIO](docs/MAINTENTIO-candidate.md).
 
 <details>
 <summary>Historique du README (versions antérieures)</summary>

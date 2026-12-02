@@ -1,3 +1,4 @@
+import {maintenanceFeedback} from './maintentio.mjs';
 import {assertRegulatio} from './regulatio.mjs';
 import {receiveMetabolicFeedback} from './metabolica.mjs';
 // ZC external authority candidate: consume confirmed native poses once, emit intentions only.
@@ -79,5 +80,6 @@ export function assertAuthority(s,c){
   for(const v of m.observations)check(byId.get(v.organismId)?.actorId===v.actorId&&v.scope===x.scope&&v.tick===x.tick&&v.revision===x.revision);
   for(const r of m.intakes)check(m.receiptIds.includes(r.nativeReceiptId)&&r.biologicalCreditAuthorized===false&&r.revision<=x.revision&&r.fromRevision>=x.previousRevision);
   if(m.regulation!==undefined)assertRegulatio(m.regulation,m);
+  if(m.maintenance!==undefined)check(m.regulation!==undefined&&JSON.stringify(m.maintenance)===JSON.stringify(maintenanceFeedback(m)));
  }
 }

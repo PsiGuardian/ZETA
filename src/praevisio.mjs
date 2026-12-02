@@ -50,8 +50,9 @@ export function prepareNativeForecast(history,physiology,tick){
 }
 function checkedTrial(r){
  check(r&&nat(r.tick)&&nat(r.outcomeTick)&&r.outcomeTick===r.tick+1&&['energy','hydration','rest','satiety'].includes(r.metric)&&NATIVE_FORECAST_OPERATIONS.includes(r.operation)&&Number.isFinite(r.probability)&&r.probability>0&&r.probability<1&&(r.expectedSignedDelta===null||Number.isFinite(r.expectedSignedDelta))&&[r.initial,r.final].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=100)&&Array.isArray(r.evidence)&&r.evidence.length<=4096&&Array.from(r.evidence).every(token)&&new Set(r.evidence).size===r.evidence.length);
+ check(r.modelHalfLife===undefined||[8,32,128].includes(r.modelHalfLife));
  const delta=r.final-r.initial;const observed=delta>1?1:delta<=-1?0:null;
- return {tick:r.tick,outcomeTick:r.outcomeTick,metric:r.metric,operation:r.operation,probability:r.probability,expectedSignedDelta:r.expectedSignedDelta,initial:r.initial,final:r.final,evidence:[...r.evidence],observed};
+ return {tick:r.tick,outcomeTick:r.outcomeTick,metric:r.metric,operation:r.operation,probability:r.probability,expectedSignedDelta:r.expectedSignedDelta,initial:r.initial,final:r.final,evidence:[...r.evidence],observed,...(r.modelHalfLife===undefined?{}:{modelHalfLife:r.modelHalfLife})};
 }
 export function settleNativeForecast(prepared,operation,physiology,tick){
  const f=prepared.forecasts.find(r=>r.operation===operation);

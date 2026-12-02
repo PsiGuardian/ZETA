@@ -1,4 +1,4 @@
-import {assessKnowledge} from './metacognitio.mjs';
+import {assessKnowledge,prepareMetacognitiveForecast} from './metacognitio.mjs';
 import {ConceptMemory} from './abstractio.mjs';
 import {EventMemory,publicIndividuals} from './perceptio-events.mjs';
 import {planProbe} from './experimentum.mjs';
@@ -23,7 +23,7 @@ export class PerceptioSession {
   this.capture();
   const before=publicIndividuals(this.#bridge.observe());
   const prepared=new Map();
-  if(predictive||metacognitive)for(const a of before.individuals){const m=this.#memories.get(a.id);if(m)prepared.set(a.id,prepareNativeForecast(m.snapshot(),a.physiology,before.tick));}
+  if(predictive||metacognitive)for(const a of before.individuals){const m=this.#memories.get(a.id);if(m)prepared.set(a.id,(metacognitive?prepareMetacognitiveForecast:prepareNativeForecast)(m.snapshot(),a.physiology,before.tick));}
   const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic,abstractive,metacognitive,forecastTrials:metacognitive?[...this.#forecasts].filter(([observer])=>this.#memories.has(observer)).map(([observer,rows])=>({observer,rows:structuredClone(rows)})):[]});
   const after=publicIndividuals(observation);
   const old=new Map(before.individuals.map(a=>[a.id,a])),actions=new Map(observation.agents.map(a=>[observation.worldId+':human:'+a.id,a.action]));

@@ -1,4 +1,5 @@
 import {EventMemory,publicIndividuals} from './perceptio-events.mjs';
+import {planProbe} from './experimentum.mjs';
 import {fuseIndependent} from './perceptio-beliefs.mjs';
 const requireValue=b=>{if(!b)throw new RangeError('PERCEPTIO session');};
 // Trusted host wrapper around an existing native GameBridge. No new simulation laws.
@@ -30,6 +31,8 @@ export class PerceptioSession {
  }
  // Private host access only. Do not expose this method as a public client projection.
  privateHistory(observer){this.#sync(this.publicView());return this.#memories.get(observer)?.snapshot()??null;}
+ // Private decision-support query. No mutation, motor command or automatic success.
+ experiment(observer,goal,options){const h=this.privateHistory(observer);requireValue(h);return planProbe(h,goal,options);}
  belief(observer,{subject,name,unit,eventIds,assumeIndependentStationary}={}){
   requireValue(assumeIndependentStationary===true&&Array.isArray(eventIds)&&eventIds.length>0&&new Set(eventIds).size===eventIds.length);
   const h=this.privateHistory(observer);requireValue(h);

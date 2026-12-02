@@ -42,10 +42,11 @@
     "./perceptio-events": "./src/perceptio-events.mjs",
     "./perceptio-session": "./src/perceptio-session.mjs",
     "./associatio": "./src/associatio.mjs",
-    "./representation": "./src/representation.mjs"
+    "./representation": "./src/representation.mjs",
+    "./experimentum": "./src/experimentum.mjs"
   },
   "scripts": {
-    "test": "node --test tests/causality.test.js tests/core.test.js tests/entropy.test.js tests/theta.test.js tests/topology.test.js tests/standalone.test.js tests/motor.test.js tests/vita.test.js tests/fauna.test.js tests/physiologia.test.js tests/metabolismos.test.js tests/biosphera.test.js tests/harmonia.test.js tests/spectrum.test.js tests/phantasia.test.js tests/kinesis.test.js tests/echo.test.js tests/interpretatio.test.js tests/causa.test.js tests/inquisitio.test.js tests/traditio.test.js tests/resilientia.test.js tests/perceptio.test.js tests/continuity.test.mjs tests/resilientia-regression.test.js tests/beliefs.test.mjs tests/perceptio-events.test.mjs tests/perceptio-native.test.mjs tests/associatio.test.mjs tests/representation.test.mjs",
+    "test": "node --test tests/causality.test.js tests/core.test.js tests/entropy.test.js tests/theta.test.js tests/topology.test.js tests/standalone.test.js tests/motor.test.js tests/vita.test.js tests/fauna.test.js tests/physiologia.test.js tests/metabolismos.test.js tests/biosphera.test.js tests/harmonia.test.js tests/spectrum.test.js tests/phantasia.test.js tests/kinesis.test.js tests/echo.test.js tests/interpretatio.test.js tests/causa.test.js tests/inquisitio.test.js tests/traditio.test.js tests/resilientia.test.js tests/perceptio.test.js tests/continuity.test.mjs tests/resilientia-regression.test.js tests/beliefs.test.mjs tests/perceptio-events.test.mjs tests/perceptio-native.test.mjs tests/associatio.test.mjs tests/representation.test.mjs tests/experimentum.test.mjs",
     "benchmark": "node examples/benchmark.js",
     "entropy": "node examples/entropy-benchmark.js",
     "serve": "node examples/server.js",

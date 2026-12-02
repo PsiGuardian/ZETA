@@ -4,6 +4,7 @@ const cp=structuredClone,nat=x=>Number.isSafeInteger(x)&&x>=0,id=x=>typeof x==='
 export function validateSynergia(x){
  check(x?.contract==='PRAXIS-local-campaign-v1'&&id(x.id)&&typeof x.observer==='string'&&nat(x.tick)&&digest(x.provenance)&&digest(x.providerDigest)&&Array.isArray(x.contextDigests)&&x.contextDigests.every(digest));
  const r=x.report;check(r?.contractVersion===1&&r.committed===false&&id(r.campaignId)&&Array.isArray(r.objectives)&&r.objectives.length>0&&Array.isArray(r.contexts)&&r.contexts.length>0&&r.contexts.length===x.contextDigests.length&&Array.isArray(r.candidates)&&r.candidates.length>0&&Array.isArray(r.results)&&r.results.length===r.contexts.length*r.candidates.length&&r.results.length<=32);
+ if(x.programs!==undefined)check(Array.isArray(x.programs)&&x.programs.length===r.candidates.length&&x.programs.every((p,i)=>p.id===r.candidates[i].candidateId&&p.program?.version===1));
  const contexts=new Set(r.contexts.map(c=>c.id)),candidates=new Set(r.candidates.map(c=>c.candidateId)),seen=new Set();check(contexts.size===r.contexts.length&&candidates.size===r.candidates.length);
  for(const t of r.results){
   const k=JSON.stringify([t.contextId,t.candidateId]);check(contexts.has(t.contextId)&&candidates.has(t.candidateId)&&!seen.has(k));seen.add(k);
@@ -25,5 +26,5 @@ export function learnSynergia(previous,observer,x,tick){
 }
 export function synergiaReport(a,tick){
  assertSynergia(a,a.observer,tick);
- return a.rows.map(x=>({id:x.id,provenance:x.provenance,objectives:cp(x.report.objectives),contexts:x.report.contexts.map((c,i)=>({id:c.id,digest:x.contextDigests[i],alternatives:x.report.results.filter(t=>t.contextId===c.id).map(t=>({candidateId:t.candidateId,status:t.status,workUJ:t.workUJ,durationS:t.durationS,reason:t.reason??null,objectives:cp(t.objectives),nativeReceipt:cp(t.receipt??null)}))})),executionAuthorized:false,causalSynergy:null,interpretation:'observed finite sandbox alternatives, not universal function or isolated effect of a connection'}));
+ return a.rows.map(x=>({id:x.id,provenance:x.provenance,objectives:cp(x.report.objectives),programs:cp(x.programs??null),contexts:x.report.contexts.map((c,i)=>({id:c.id,digest:x.contextDigests[i],alternatives:x.report.results.filter(t=>t.contextId===c.id).map(t=>({candidateId:t.candidateId,status:t.status,workUJ:t.workUJ,durationS:t.durationS,reason:t.reason??null,objectives:cp(t.objectives),nativeReceipt:cp(t.receipt??null)}))})),executionAuthorized:false,causalSynergy:null,interpretation:'observed finite sandbox alternatives, not universal function or isolated effect of a connection'}));
 }

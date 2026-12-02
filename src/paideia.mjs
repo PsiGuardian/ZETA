@@ -12,7 +12,7 @@ export function assertPaideia(a,imitation,tick){
  const models=new Map(observedSequences(imitation,tick).map(g=>[g.sequence,g])),self=Number(a.observer.split(':').at(-1)),seen=new Set();let last=-1;
  for(const r of a.acquisitions){
   const g=models.get(r.sequence),s=r.development;
-  check(g&&g.performerId!==self&&!seen.has(r.sequence)&&nat(s?.tick)&&s.tick>=last&&s.tick<=tick&&s.tick===g.steps.at(-1).tick&&nat(s.bornTick)&&s.bornTick<=g.steps[0].tick&&nat(s.ageTicks)&&typeof s.stage==='string'&&Number.isFinite(s.growth)&&s.growth>0&&eq(r.evidence,g.steps.map(x=>x.evidenceId)));
+  check(g&&g.performerId!==self&&g.performerId===r.performerId&&!seen.has(r.sequence)&&nat(s?.tick)&&s.tick>=last&&s.tick<=tick&&s.tick===g.steps.at(-1).tick&&nat(s.bornTick)&&s.bornTick<=g.steps[0].tick&&nat(s.ageTicks)&&typeof s.stage==='string'&&Number.isFinite(s.growth)&&s.growth>0&&eq(r.evidence,g.steps.map(x=>x.evidenceId)));
   seen.add(r.sequence);last=s.tick;
  }
  return true;

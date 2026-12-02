@@ -14,3 +14,12 @@ test('SYNERGIA separates effective, unmet and refused outcomes without inferred 
  const x={contract:'PRAXIS-local-campaign-v1',id:'trial',observer:A,tick:1,provenance:'a'.repeat(64),providerDigest:'b'.repeat(64),contextDigests:['c'.repeat(64)],report:{contractVersion:1,committed:false,campaignId:'campaign',objectives:[goal],contexts:[{id:'c'}],candidates:['a','b','c'].map(candidateId=>({candidateId})),results:[out('a','effective'),out('b','objective-unmet'),out('c','refused')]}};
  const a=learnSynergia(null,A,x,1),r=synergiaReport(a,1)[0];assert.equal(r.causalSynergy,null);assert.deepEqual(r.contexts[0].alternatives.map(t=>t.status),['effective','objective-unmet','refused']);assert.throws(()=>learnSynergia(null,B,x,1));const bad=structuredClone(x);bad.report.results[2].workUJ=0;assert.throws(()=>learnSynergia(null,A,bad,1));
 });
+
+test('native motion evidence remains private and idempotent on delayed retry',()=>{
+ const b=new ZetaGameBridge({worldId:'w',config:{biology:'vita-v1',seed:27,width:3,height:3,initialPopulation:24,maxPopulation:80,maxTicks:2048}}),s=new PerceptioSession(b,()=>[]);s.step();s.capture();
+ const row={contract:'MOTUS-local-observation-v1',id:'motion',scope:'w',observer:A,provenance:'a'.repeat(64),observedTick:1,transactionTick:0,baseRevision:0,finalRevision:1,measurement:{bodyId:'a',before:[0,0,0],after:[.01,0,0],deltaM:[.01,0,0],durationS:.005,substeps:4,workUJ:10}};
+ s.recordMotionExperience(A,row);assert.deepEqual(s.motionReport(A),[row]);assert.deepEqual(s.motionReport(B),[]);
+ assert.throws(()=>s.recordMotionExperience(A,{...row,measurement:{...row.measurement,deltaM:[.02,0,0]}}));
+ s.step();s.capture();s.recordMotionExperience(A,{...row,observedTick:2});assert.deepEqual(s.motionReport(A),[row]);
+ const cp=s.checkpoint(),u=PerceptioSession.restore(cp,x=>ZetaGameBridge.restore(x),()=>[]);assert.deepEqual(u.motionReport(A),[row]);assert.deepEqual(u.checkpoint(),cp);
+});

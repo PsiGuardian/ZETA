@@ -1,4 +1,5 @@
 import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest} from './sapientia.mjs';
+import {localSkills,proposeCooperation,respondCooperation} from './societas.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {InventionLab} from './inventio.mjs';
@@ -139,6 +140,21 @@ export class PerceptioSession {
   const round=this.intelligentRound(({observer})=>{const f=frames.get(observer);return f?.frame?{...f.frame,demonstrations:[]}:null;});
   const decisions=new Map(round.decisions.map(d=>[d.observer,d]));
   return {tick:view.tick,decisions:[...frames].map(([observer,a])=>({...decisions.get(observer)??{observer,status:a.status},agenda:a.status,objective:a.frame?.objective??null}))};
+ }
+ // SOCIETAS is opt-in decision support. The host transports observable messages; no action is dispatched.
+ #socialRows(observer){return [...(this.#inventions.get(observer)?.values()??[])].flatMap(b=>b.snapshot().rows);}
+ #socialPolicy(observer){
+  const p=this.#bridge.privateMaterialPolicies().find(x=>x.id===observer);requireValue(p);
+  return {controlled:p.controlled,busy:[...(this.#agencies.get(observer)?.values()??[])].some(a=>a.snapshot().plan!==null)};
+ }
+ socialSkills(observer){const view=this.publicView();this.#sync(view);requireValue(view.individuals.some(a=>a.id===observer));return localSkills(observer,this.#socialRows(observer),view.tick);}
+ cooperationProposal(observer,frames){
+  this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
+  return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,this.#socialPolicy(observer));
+ }
+ cooperationResponses(observer){
+  this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
+  return respondCooperation(h,this.#socialRows(observer),view.tick,a.physiology,this.#socialPolicy(observer));
  }
  // Reports describe only this individual's own practice and identified witnesses.
  materialPractice(observer){this.#sync(this.publicView());const books=this.#inventions.get(observer);return summarizePractice(books?[...books.values()].flatMap(b=>b.snapshot().rows):[]);}

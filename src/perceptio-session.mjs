@@ -176,7 +176,7 @@ export class PerceptioSession {
   if(!books.has(key)&&books.size>=16)return {status:'agenda-capacity'};
   const a=books.get(key)??new MaterialAgency(observer,o.objective,books.size+1);
   const r=a.decideContribution({tick:c.tick,offerTick:o.tick,offerId:o.id,physiology:c.physiology,context:d.context,contribution:d.action});
-  books.set(key,a);this.#agencies.set(observer,books);return {...r,objective:o.objective,evidence:d.evidence};
+  books.set(key,a);this.#agencies.set(observer,books);return {...r,objective:o.objective,evidence:d.evidence,...(d.structural?{structural:d.structural}:{})};
  }
  // FABRICATIO: one agenda owner per actor, opt-in. The host supplies the
  // current transport snapshot, not an instruction to manufacture.

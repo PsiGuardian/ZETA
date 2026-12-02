@@ -1,6 +1,7 @@
 // ACTIO: observer-local readiness, precise contribution, never a physical executor.
 import {normalizeIntentio,intentioEvent,reviewIntentio} from './intentio.mjs';
 import {agendaCandidates,objectiveKey,routeEvidence} from './sapientia.mjs';
+import {structuralOffer,structuralSite} from './structura-intent.mjs';
 const check=b=>{if(!b)throw RangeError('ACTIO invalid contribution');};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sameAction=(a,b)=>!!a&&!!b&&['operation','from','to','amount','unit'].every(k=>a[k]===b[k]);
@@ -41,7 +42,7 @@ export function actioIntent(history,episodes,raw,frames,tick,physiology,policy={
  const o=normalizeIntentio(raw),observer=history.observer,first=observer===o.requester;
  check((first||observer===o.recipient)&&nat(tick)&&tick>=o.tick+2&&Array.isArray(episodes)&&Array.isArray(history.rows));
  const stop=reason=>({status:'blocked',reason,action:null});
- if(o.objective.direction!==1||o.objective.unit!==o.first.unit)return stop('unsupported-metric');
+ if(o.objective.direction!==1||o.objective.unit!==o.first.unit||o.first.unit==='link'&&!structuralOffer(o))return stop('unsupported-metric');
  const seen=first?history.rows.some(r=>r.observer===observer&&r.id===o.id+':reply'&&r.subject===o.id&&r.kind==='intentio-reply:accepted'&&r.tick===o.tick+2&&exact(r,'performer-id','native-id',nativeId(o.recipient))):history.rows.some(r=>same(r,intentioEvent(o,o.tick+1)));
  if(!seen)return stop('agreement-not-perceived');
  const review=reviewIntentio(history,o,frames,tick,physiology,policy);
@@ -55,10 +56,12 @@ export function actioIntent(history,episodes,raw,frames,tick,physiology,policy={
  // Require current local stock, independently of any old positive witness.
  const available=history.rows.some(r=>r.observer===observer&&r.tick===tick&&r.subject===a.from&&r.kind==='affordance:'+a.operation&&r.signals.some(s=>s.name==='available-amount'&&s.unit===a.unit&&Number.isFinite(s.value)&&Number.isFinite(s.sigma)&&s.sigma>=0&&s.value-s.sigma>=a.amount));
  if(!available)return stop('insufficient-local-stock');
+ const structural=o.first.unit==='link'?structuralSite(history.rows.filter(r=>r.observer===observer&&r.tick===tick),a):null;
+ if(o.first.unit==='link'&&!structural)return stop('unobserved-structure');
  const target=sites.find(s=>!s.reachable);
  if(target){
   const r=history.rows.findLast(r=>r.observer===observer&&r.tick===tick&&r.subject===target.id&&r.kind==='site-position:natura-world'),route=r&&{observer,subject:o.id,target:target.id,eventId:r.id};
   return route&&routeEvidence(history,route,tick)?{status:'navigation-needed',reason:null,action:null,route}:stop('unobserved-route');
  }
- return {status:'ready',reason:null,action:copy(a),evidence,context:{operations:[a.operation],sites:sites.map(s=>({...s,destination:s.id===a.to}))}};
+ return {status:'ready',reason:null,action:copy(a),evidence,...(structural?{structural}:{}),context:{operations:[a.operation],sites:sites.map(s=>({...s,destination:s.id===a.to}))}};
 }

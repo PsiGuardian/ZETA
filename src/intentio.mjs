@@ -1,6 +1,7 @@
 // INTENTIO candidate: compositional hypotheses from local experience; no physical executor.
 import {agendaCandidates,objectiveKey} from './sapientia.mjs';
 import {nativeExperimentalGoal} from './experimentum.mjs';
+import {structuralOffer,structuralSite} from './structura-intent.mjs';
 const check=b=>{if(!b)throw RangeError('INTENTIO invalid local proposal');};
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/.test(x);
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
@@ -72,7 +73,7 @@ export function proposeIntentio(history,readEpisodes,frames,tick,physiology,poli
    // Select the actual unmet destination, not any other high-urgency site.
    if(!agendaCandidates(observer,[{...c.frame,context:{...c.frame.context,sites:[target]}}])[0].urgency)continue;
    const offer=normalizeIntentio({id:offerId(observer,b.actor,tick),requester:observer,recipient:b.actor,tick,objective:c.frame.objective,target:s.to,meeting:{site:f.to,...p},first:f,second:s});
-   if(observedContext(rs,c.frame,offer,{requireSource:true}))return {status:'proposed',offer};
+   if(observedContext(rs,c.frame,offer,{requireSource:true})&&(offer.first.unit!=='link'||structuralOffer(offer)&&structuralSite(rs,offer.first)&&structuralSite(rs,offer.second)))return {status:'proposed',offer};
   }
  }
  return {status:'no-local-composition',offer:null};
@@ -99,7 +100,7 @@ export function respondIntentio(history,readEpisodes,frames,tick,physiology,poli
   const c=contextFor(observer,frames,o),own=practices(readEpisodes(o.objective),observer,tick);
   const target=c?.frame.context.sites.find(x=>x.id===o.target);
   const unmet=target&&agendaCandidates(observer,[{...c.frame,context:{...c.frame.context,sites:[target]}}])[0].urgency>0;
-  const reason=state!=='available'?state:!c||!observedContext(rs,c.frame,o)?'unobserved-context':!unmet?'no-local-deficit':!own.some(x=>x.actor===observer&&key(x.action)===key(o.second))?'unpracticed-contribution':accepted?'other-request':null;
+  const reason=state!=='available'?state:!c||!observedContext(rs,c.frame,o)?'unobserved-context':!unmet?'no-local-deficit':o.first.unit==='link'&&(!structuralOffer(o)||!structuralSite(rs,o.first)||!structuralSite(rs,o.second))?'unobserved-structure':!own.some(x=>x.actor===observer&&key(x.action)===key(o.second))?'unpracticed-contribution':accepted?'other-request':null;
   if(reason===null)accepted=true;found.set(o.id,{offer:o,status:reason?'declined':'accepted',reason});
  }
  return [...found.values()];

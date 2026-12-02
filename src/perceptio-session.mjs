@@ -1,3 +1,4 @@
+import {associations} from './associatio.mjs';
 import {MaterialAgency} from './intelligentia.mjs';
 import {InventionLab} from './inventio.mjs';
 import {assessKnowledge,prepareMetacognitiveForecast} from './metacognitio.mjs';
@@ -79,11 +80,35 @@ export class PerceptioSession {
  materialDecision(observer,objective,context,{explore=true}={}){
   const view=this.publicView();this.#sync(view);const a=view.individuals.find(x=>x.id===observer);requireValue(a&&this.#memories.has(observer));
   const fresh=new MaterialAgency(observer,objective),key=JSON.stringify(fresh.snapshot().objective),books=this.#agencies.get(observer)??new Map();requireValue(books.has(key)||books.size<16);
-  const agency=books.get(key)??fresh,book=this.#invention(observer,objective);
+  if([...books].some(([k,v])=>k!==key&&v.snapshot().plan!==null))return {status:'busy'};
+  const agency=books.get(key)??new MaterialAgency(observer,objective,books.size+1),book=this.#invention(observer,objective);
   const result=agency.decide({tick:view.tick,physiology:a.physiology,context,proposals:book?.propose({objects:context.sites.map(x=>x.id),operations:context.operations,limit:128})??[],knowledge:book?.knowledge()??[],explore});
   books.set(key,agency);this.#agencies.set(observer,books);return result;
  }
  #agency(observer,objective){this.#sync(this.publicView());const key=JSON.stringify(new MaterialAgency(observer,objective).snapshot().objective);const a=this.#agencies.get(observer)?.get(key);requireValue(a);return a;}
+ // Learn from a witnessed episode, never from another individual's knowledge or an offer alone.
+ learnDemonstration(observer,objective,binding){
+  const h=this.privateHistory(observer);requireValue(h);
+  const a=associations(h,objective).find(r=>r.operation===binding?.action?.operation)?.episodes.find(e=>e.mode==='witness'&&e.actionId===binding.actionId&&e.outcomeId===binding.outcomeId);
+  requireValue(a);return this.learnInvention(observer,objective,binding);
+ }
+ // One round for the living population. The sensor supplies no target, decision or physical outcome.
+ // The host dispatches returned proposals before advancing native time.
+ intelligentRound(readLocal){
+  requireValue(typeof readLocal==='function'&&typeof this.#bridge.privateMaterialPolicies==='function');this.capture();
+  const view=this.publicView(),policies=new Map(this.#bridge.privateMaterialPolicies().map(p=>[p.id,p]));
+  const results=[];
+  for(const a of view.individuals){
+   const f=readLocal({observer:a.id,tick:view.tick});if(f===null)continue;
+   requireValue(f&&f.objective&&f.context&&Array.isArray(f.demonstrations??[])&&(f.demonstrations??[]).length<=16);
+   const p=policies.get(a.id);requireValue(p);
+   for(const binding of f.demonstrations??[])this.learnDemonstration(a.id,f.objective,binding);
+   if(p.controlled){results.push({observer:a.id,status:'controlled'});continue;}
+   results.push({observer:a.id,...this.materialDecision(a.id,f.objective,f.context,{explore:p.explore})});
+  }
+  return {tick:view.tick,decisions:results};
+ }
+ advanceIntelligence(){return this.stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true});}
  materialDispatch(observer,objective,sequence,status){return this.#agency(observer,objective).dispatch(sequence,status,this.publicView().tick);}
  materialOutcome(observer,objective,binding){const a=this.#agency(observer,objective),h=this.privateHistory(observer);return a.settle(h,binding,this.publicView().tick,()=>this.learnInvention(observer,objective,binding));}
  belief(observer,{subject,name,unit,eventIds,assumeIndependentStationary}={}){
@@ -102,7 +127,7 @@ export class PerceptioSession {
   if(s.forecasts!==undefined){requireValue(Array.isArray(s.forecasts)&&s.forecasts.length<=live.size);for(const f of s.forecasts){requireValue(live.has(f?.observer)&&!session.#forecasts.has(f.observer)&&Array.isArray(f.rows)&&f.rows.length>0);session.#forecasts.set(f.observer,validateForecastTrials(f.rows,s.limit,s.tick));}}
   if(s.concepts!==undefined){requireValue(Array.isArray(s.concepts)&&s.concepts.length<=16*live.size);for(const raw of s.concepts){requireValue(live.has(raw?.observer)&&session.#memories.has(raw.observer)&&raw.limit===256&&raw.rows?.every(r=>r.tick<=s.tick));const m=ConceptMemory.restore(raw),key=JSON.stringify(m.snapshot().goal),books=session.#concepts.get(raw.observer)??new Map();requireValue(!books.has(key)&&books.size<16);books.set(key,m);session.#concepts.set(raw.observer,books);}}
   if(s.inventions!==undefined){requireValue(Array.isArray(s.inventions)&&s.inventions.length<=16*live.size);for(const raw of s.inventions){requireValue(live.has(raw?.observer)&&session.#memories.has(raw.observer)&&raw.limit===128&&raw.rows?.every(r=>r.tick<=s.tick));const m=InventionLab.restore(raw),key=JSON.stringify(m.snapshot().objective),books=session.#inventions.get(raw.observer)??new Map();requireValue(!books.has(key)&&books.size<16);books.set(key,m);session.#inventions.set(raw.observer,books);}}
-  if(s.agencies!==undefined){requireValue(Array.isArray(s.agencies)&&s.agencies.length<=16*live.size);for(const raw of s.agencies){requireValue(live.has(raw?.observer)&&session.#memories.has(raw.observer)&&raw.tick<=s.tick);const a=MaterialAgency.restore(raw),key=JSON.stringify(a.snapshot().objective),books=session.#agencies.get(raw.observer)??new Map();requireValue(!books.has(key)&&books.size<16);books.set(key,a);session.#agencies.set(raw.observer,books);}}
+  if(s.agencies!==undefined){requireValue(Array.isArray(s.agencies)&&s.agencies.length<=16*live.size);for(const raw of s.agencies){requireValue(live.has(raw?.observer)&&session.#memories.has(raw.observer)&&raw.tick<=s.tick);const a=MaterialAgency.restore(raw),key=JSON.stringify(a.snapshot().objective),books=session.#agencies.get(raw.observer)??new Map();requireValue(!books.has(key)&&books.size<16&&raw.slot===books.size+1&&(raw.plan===null||[...books.values()].every(b=>b.snapshot().plan===null)));books.set(key,a);session.#agencies.set(raw.observer,books);}}
   session.#captured=s.capturedTick;return session;
  }
 }

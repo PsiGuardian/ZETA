@@ -30,16 +30,16 @@ export function chooseMaterialPlan({objective:raw,context:rawContext,proposals,k
  valid.sort((a,b)=>{const x=score(a),y=score(b);for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]<y[i]?-1:1;}return order(x[4],y[4]);});
  return copy(valid[0]??null);
 }
-function pending(p,observer,seq,tick,current,index){
- check(p?.observer===observer&&p.sequence===seq&&nat(p.tick)&&p.tick<=tick&&['navigate','material'].includes(p.kind)&&['proposed','uncertain','confirmed'].includes(p.dispatch)&&p.subject==='agency:'+seq&&current&&p.index===index);
+function pending(p,observer,slot,seq,tick,current,index){
+ check(p?.observer===observer&&p.sequence===seq&&nat(p.tick)&&p.tick<=tick&&['navigate','material'].includes(p.kind)&&['proposed','uncertain','confirmed'].includes(p.dispatch)&&p.subject==='agency:'+slot+':'+seq&&current&&p.index===index);
  const a=current.steps[index];check(a);
  if(p.kind==='material')check(key(p.action)===key(a)&&p.target===null);
  else check(p.action===null&&[a.from,a.to].includes(p.target));
  return {observer,sequence:seq,tick:p.tick,kind:p.kind,dispatch:p.dispatch,subject:p.subject,index,target:p.target,action:p.action===null?null:action(p.action)};
 }
 export class MaterialAgency{
- #observer;#goal;#plan=null;#index=0;#pending=null;#sequence=0;#tick=-1;#lastProposal=-1;#blocked=new Map();
- constructor(observer,goal){check(typeof observer==='string'&&observer.length>0&&observer.length<=256);this.#observer=observer;this.#goal=objective(goal);}
+ #observer;#goal;#slot;#plan=null;#index=0;#pending=null;#sequence=0;#tick=-1;#lastProposal=-1;#blocked=new Map();
+ constructor(observer,goal,slot=1){check(typeof observer==='string'&&observer.length>0&&observer.length<=256&&nat(slot)&&slot>=1&&slot<=16);this.#observer=observer;this.#goal=objective(goal);this.#slot=slot;}
  #abandon(tick){const a=this.#plan?.steps[this.#index];if(a){this.#blocked.set(key(a),Math.min(Number.MAX_SAFE_INTEGER,tick+8));if(this.#blocked.size>128)this.#blocked.delete(this.#blocked.keys().next().value);}this.#plan=null;this.#index=0;this.#pending=null;}
  decide({tick,physiology,context:raw,proposals,knowledge,explore=true}){
   check(nat(tick)&&tick>=this.#tick);const c=context(raw),sites=new Map(c.sites.map(s=>[s.id,s]));
@@ -51,12 +51,12 @@ export class MaterialAgency{
   }
   if(vital.deficit>65)return {status:'vital',metric:vital.metric};
   if(this.#lastProposal===tick)return {status:'defer'};
-  if(this.#plan){const a=this.#plan.steps[this.#index];if(!sites.has(a.from)||!sites.has(a.to)||!c.operations.includes(a.operation))this.#abandon(tick);}
+  if(this.#plan){const a=this.#plan.steps[this.#index];if(!sites.has(a.from)||!sites.has(a.to)||!c.operations.includes(a.operation)||knowledge.some(r=>key(r.action)===key(a)&&r.status==='contested'))this.#abandon(tick);}
   if(!this.#plan){this.#plan=chooseMaterialPlan({objective:this.#goal,context:c,proposals,knowledge,excluded:[...this.#blocked.keys()],explore});this.#index=0;}
   if(!this.#plan)return {status:'explore'};
   const a=this.#plan.steps[this.#index],target=[a.from,a.to].find(k=>!sites.get(k)?.reachable)??null;
   check(nat(this.#sequence+1));this.#sequence++;this.#lastProposal=tick;
-  this.#pending={observer:this.#observer,sequence:this.#sequence,tick,kind:target?'navigate':'material',dispatch:'proposed',subject:'agency:'+this.#sequence,index:this.#index,target,action:target?null:copy(a)};
+  this.#pending={observer:this.#observer,sequence:this.#sequence,tick,kind:target?'navigate':'material',dispatch:'proposed',subject:'agency:'+this.#slot+':'+this.#sequence,index:this.#index,target,action:target?null:copy(a)};
   return {status:'proposed',goal:{...this.#goal,target:this.#plan.steps.at(-1).to},intent:copy(this.#pending),plan:copy(this.#plan)};
  }
  dispatch(sequence,status,tick){
@@ -76,12 +76,12 @@ export class MaterialAgency{
   if(this.#index===this.#plan.steps.length){this.#plan=null;this.#index=0;return {status:'observed-complete',result:e.result};}
   return {status:'observed-step',result:e.result,index:this.#index};
  }
- snapshot(){return copy({version:1,observer:this.#observer,objective:this.#goal,plan:this.#plan,index:this.#index,pending:this.#pending,sequence:this.#sequence,tick:this.#tick,lastProposal:this.#lastProposal,blocked:[...this.#blocked]});}
+ snapshot(){return copy({version:1,observer:this.#observer,objective:this.#goal,slot:this.#slot,plan:this.#plan,index:this.#index,pending:this.#pending,sequence:this.#sequence,tick:this.#tick,lastProposal:this.#lastProposal,blocked:[...this.#blocked]});}
  static restore(s){
   check(s?.version===1&&nat(s.sequence)&&(s.tick===-1||nat(s.tick))&&(s.lastProposal===-1||nat(s.lastProposal))&&s.lastProposal<=s.tick&&nat(s.index)&&Array.isArray(s.blocked)&&s.blocked.length<=128);
-  const a=new MaterialAgency(s.observer,s.objective);a.#plan=s.plan===null?null:plan(s.plan);check(a.#plan?s.index<a.#plan.steps.length:s.index===0&&s.pending===null);
+  check(nat(s.slot)&&s.slot>=1&&s.slot<=16);const a=new MaterialAgency(s.observer,s.objective,s.slot);a.#plan=s.plan===null?null:plan(s.plan);check(a.#plan?s.index<a.#plan.steps.length:s.index===0&&s.pending===null);
   a.#index=s.index;a.#sequence=s.sequence;a.#tick=s.tick;a.#lastProposal=s.lastProposal;
-  if(s.pending!==null){check(s.sequence>0&&s.pending.tick===s.lastProposal);a.#pending=pending(s.pending,s.observer,s.sequence,s.tick,a.#plan,s.index);}
+  if(s.pending!==null){check(s.sequence>0&&s.pending.tick===s.lastProposal);a.#pending=pending(s.pending,s.observer,s.slot,s.sequence,s.tick,a.#plan,s.index);}
   for(const row of s.blocked){check(Array.isArray(row)&&row.length===2&&typeof row[0]==='string'&&key(JSON.parse(row[0]))===row[0]&&nat(row[1])&&!a.#blocked.has(row[0]));a.#blocked.set(...row);}
   return a;
  }

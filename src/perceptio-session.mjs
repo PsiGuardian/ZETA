@@ -15,14 +15,14 @@ export class PerceptioSession {
  step(n=1){this.#bridge.step(n);this.#sync(this.publicView());return this.publicView();}
  // The native engine remains the decision owner. Capture happens before its next tick.
  stepAssociated(goal){requireValue(typeof this.#bridge.stepWithAssociations==='function');this.capture();this.#bridge.stepWithAssociations([...this.#memories.values()].map(m=>m.snapshot()),goal);const view=this.publicView();this.#sync(view);return view;}
- stepExperimental({predictive=false}={}){
-  requireValue(typeof predictive==='boolean');
+ stepExperimental({predictive=false,strategic=false}={}){
+  requireValue(typeof predictive==='boolean'&&typeof strategic==='boolean');
   requireValue(typeof this.#bridge.stepWithExperiments==='function');
   this.capture();
   const before=publicIndividuals(this.#bridge.observe());
   const prepared=new Map();
   if(predictive)for(const a of before.individuals){const m=this.#memories.get(a.id);if(m)prepared.set(a.id,prepareNativeForecast(m.snapshot(),a.physiology,before.tick));}
-  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive});
+  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic});
   const after=publicIndividuals(observation);
   const old=new Map(before.individuals.map(a=>[a.id,a])),actions=new Map(observation.agents.map(a=>[observation.worldId+':human:'+a.id,a.action]));
   // Only an individual's own vital measurements; no audit provenance, hidden environment or other minds.

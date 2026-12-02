@@ -23,8 +23,9 @@ function transition(s,a){
  return normalizeState({facts:[...new Set([...s.facts.filter(x=>!a.removes.includes(x)),...a.adds])],resources:r});
 }
 const reached=(s,g)=>g.facts.every(x=>s.facts.includes(x))&&Object.entries(g.resources).every(([k,n])=>qty(s.resources,k)>=n);
-export function planStrategy({state,goal,actions,budget,maxDepth=6,maxExpanded=2048,excluded=[]}={}){
- const start=normalizeState(state),target=normalizeState(goal),blocked=list(excluded);
+export function planStrategy({state,goal,actions,budget,maxDepth=6,maxExpanded=2048,excluded=[],ceilings={}}={}){
+ const start=normalizeState(state),target=normalizeState(goal),blocked=list(excluded),caps=stock(ceilings);
+ const within=s=>Object.entries(caps).every(([k,n])=>qty(s.resources,k)<=n);check(within(start));
  check(Array.isArray(actions)&&actions.length<=128&&nat(budget)&&nat(maxDepth)&&maxDepth<=12&&nat(maxExpanded)&&maxExpanded>0&&maxExpanded<=10000);
  const ops=Array.from(actions,normalizeAction).sort((a,b)=>cmp(a.id,b.id));check(new Set(ops.map(a=>a.id)).size===ops.length);
  const queue=[{state:start,cost:0,steps:[]}],seen=new Map();let expanded=0;
@@ -33,7 +34,7 @@ export function planStrategy({state,goal,actions,budget,maxDepth=6,maxExpanded=2
   const q=queue.shift(),key=JSON.stringify([q.state,q.steps.length]);if(seen.has(key)&&seen.get(key)<=q.cost)continue;seen.set(key,q.cost);expanded++;
   if(reached(q.state,target))return {status:'planned',goal:target,cost:q.cost,steps:q.steps,predictedState:q.state,expanded,assumption:'subjective-model'};
   if(q.steps.length===maxDepth)continue;
-  for(const a of ops){if(blocked.includes(a.id)||a.cost>budget-q.cost)continue;const next=transition(q.state,a);if(!next)continue;
+  for(const a of ops){if(blocked.includes(a.id)||a.cost>budget-q.cost)continue;const next=transition(q.state,a);if(!next||!within(next))continue;
    if(queue.length>=maxExpanded)return {status:'search-limited',goal:target,steps:[],expanded};
    queue.push({state:next,cost:q.cost+a.cost,steps:[...q.steps,{id:a.id,operation:a.operation,requires:[...a.requires],tools:[...a.tools],consume:{...a.consume},evidence:[...a.evidence],predictedState:next}]});
   }
@@ -62,4 +63,26 @@ export function coordinateOffers(requests,offers){
  const busy=new Set(),out=[];
  for(const a of r){if(busy.has(a.actor))continue;const b=o.find(x=>x.goal===a.goal&&x.actor!==a.actor&&!busy.has(x.actor)&&x.cost<=a.cost);if(!b)continue;busy.add(a.actor);busy.add(b.actor);out.push({request:a.id,offer:b.id,actors:[a.actor,b.actor],goal:a.goal,status:'proposal'});}
  return out;
+}
+
+// Receding-horizon planning in quantized vital points, derived from personal empirical forecasts.
+export function nativeStrategy(history,agent,{tick,eligible}={}){
+ const goal=nativeExperimentalGoal(agent);check(nat(tick)&&Array.isArray(eligible));
+ if(goal.deficit>65||agent.energy<35)return null;
+ const fields={energy:agent.energy,hydration:agent.vita?.hydration,rest:agent.vita?.rest,satiety:agent.vita?.satiety};
+ const metrics=Object.keys(fields).filter(k=>Number.isFinite(fields[k]));
+ const resources=Object.fromEntries(metrics.map(k=>[k,Math.floor(fields[k])-35]));
+ const ceilings=Object.fromEntries(metrics.map(k=>[k,65]));
+ const target=Math.min(65,resources[goal.metric]+5);if(target<=resources[goal.metric])return null;
+ const rows=new Map(metrics.map(metric=>[metric,new Map(forecasts(history,{metric,unit:'native-vital-point'},{tick,operations:eligible}).map(r=>[r.operation,r]))]));
+ const actions=[];
+ for(const operation of eligible){
+  const models=metrics.map(k=>[k,rows.get(k).get(operation)]);
+  if(models.some(([,r])=>r.effectiveWeight<2||r.expectedSignedDelta===null))continue;
+  const consume={},produce={},evidence=new Set();
+  for(const [k,r] of models){const delta=Math.floor(r.expectedSignedDelta);if(delta<0)consume[k]=-delta;else if(delta>0)produce[k]=delta;for(const e of r.evidence)evidence.add(e);}
+  actions.push({id:operation,operation,cost:1,requires:[],adds:[],removes:[],tools:[],consume,produce,evidence:[...evidence].slice(0,256),admissible:true});
+ }
+ const p=planStrategy({state:{facts:[],resources},goal:{facts:[],resources:{[goal.metric]:target}},actions,budget:4,maxDepth:4,maxExpanded:256,ceilings});
+ return p.status==='planned'&&p.steps.length?{...p,operation:p.steps[0].operation,metric:goal.metric,bias:.18}:null;
 }

@@ -40,3 +40,27 @@ test('SAPIENTIA multi-population campaign: native conventions, demographic conti
 });
 
 test('measured capacity prioritizes fractional deficit, excludes full sites and revises an unexecuted agenda',()=>{const context={operations:['move'],sites:[{id:'soil',reachable:true,value:1000,sigma:0,destination:false},{id:'small',reachable:true,value:5,sigma:0,destination:true,capacity:5},{id:'large',reachable:true,value:100,sigma:0,destination:true,capacity:1000}]},proposals=['small','large'].map(to=>({steps:[{...a,to}],origin:'probe',evidence:['aff']}));assert.equal(chooseMaterialPlan({objective:goal,context,proposals,knowledge:[]}).steps[0].to,'large');const g=new MaterialAgency('w:human:1',goal),input=tick=>({tick,physiology:{energy:90},context,proposals,knowledge:[]}),p=g.decide(input(1)).intent;assert.throws(()=>g.discardUndispatched(p.sequence,1));assert.deepEqual(g.discardUndispatched(p.sequence,2),{status:'expired-undispatched',learned:false});assert.equal(g.decide(input(3)).status,'explore');const other=new MaterialAgency('w:human:1',goal),q=other.decide(input(1)).intent;other.dispatch(q.sequence,'uncertain',1);assert.throws(()=>other.discardUndispatched(q.sequence,2));});
+
+test('a missing agenda context releases only an idle remainder when an alternative is measured; unresolved gestures stay exclusive',()=>{
+ const observer='w:human:1',sensor=()=>[],cfg={biology:'vita-v1',seed:27,width:3,height:3,initialPopulation:24,maxPopulation:80,maxTicks:2048};
+ const session=new PerceptioSession(new ZetaGameBridge({worldId:'w',config:cfg}),sensor);
+ session.step(1);session.capture();
+ const context={operations:['move'],sites:[{id:'soil',reachable:true,value:100,sigma:0,destination:false},{id:'cache',reachable:true,value:0,sigma:0,destination:true,capacity:100},{id:'store',reachable:true,value:0,sigma:0,destination:true,capacity:100}]};
+ const g=new MaterialAgency(observer,goal),m=new EventMemory(observer,()=>true),p=g.decide({tick:0,physiology:{energy:90},context,proposals:[{steps:[a,{...a,from:'cache',to:'store'}],origin:'composition',evidence:['local']}],knowledge:[]}).intent;
+ g.dispatch(p.sequence,'confirmed',0);
+ const waiting=session.checkpoint();waiting.agencies=[g.snapshot()];
+ const other=frame({metric:'water',unit:'ml'},0,100),local=({observer:id})=>id===observer?[other]:null;
+ const blocked=PerceptioSession.restore(waiting,x=>ZetaGameBridge.restore(x),sensor);
+ assert.equal(blocked.sapientRound(local).decisions[0].agenda,'suspended');
+ assert.deepEqual(blocked.pendingMaterialAgencies()[0].intent,{...p,dispatch:'confirmed'});
+ for(const [phase,tick,value] of [['action',0,0],['outcome',1,10]])m.ingest({id:p.subject+':'+phase,observer,subject:p.subject,kind:'self-'+phase+':move',tick,signals:[{name:'mass',unit:'g',value,sigma:0},{name:'amount',unit:'g',value:10,sigma:0}]});
+ g.settle(m.snapshot(),{action:p.action,actionId:p.subject+':action',outcomeId:p.subject+':outcome'},1,()=>{});
+ const idle=session.checkpoint();idle.agencies=[g.snapshot()];
+ const resumed=PerceptioSession.restore(idle,x=>ZetaGameBridge.restore(x),sensor);
+ assert.equal(resumed.sapientRound(()=>null).decisions.length,0);
+ assert.equal(resumed.checkpoint().agencies[0].index,1);
+ assert.equal(resumed.sapientRound(local).decisions[0].objective.metric,'water');
+ assert.equal(resumed.checkpoint().agencies[0].plan,null);
+ const replay=PerceptioSession.restore(idle,x=>ZetaGameBridge.restore(x),sensor);
+ replay.sapientRound(local);assert.deepEqual(replay.checkpoint(),resumed.checkpoint());
+});

@@ -123,7 +123,18 @@ export class PerceptioSession {
    const candidates=agendaCandidates(a.id,f);
    for(const c of candidates)for(const binding of c.frame.demonstrations??[])this.learnDemonstration(a.id,c.frame.objective,binding);
    const books=this.#agencies.get(a.id)??new Map(),active=[...books].find(([,v])=>v.snapshot().plan!==null)?.[0]??null;
-   const selected=chooseAgenda(a.id,f,{activeKey:active,knownKeys:[...books.keys()]});frames.set(a.id,selected);
+   const knownKeys=[...books.keys()];
+   let selected=chooseAgenda(a.id,f,{activeKey:active,knownKeys});
+   // Preserve the single active plan invariant, but do not starve other observed goals.
+   // Missing context alone is never a failure, and a pending gesture must be reconciled first.
+   if(selected.status==='suspended'&&books.get(active).snapshot().pending===null){
+    const alternative=chooseAgenda(a.id,f,{knownKeys});
+    if(alternative.status==='selected'){
+     books.get(active).releaseIdlePlan(view.tick);
+     selected=alternative;
+    }
+   }
+   frames.set(a.id,selected);
   }
   const round=this.intelligentRound(({observer})=>{const f=frames.get(observer);return f?.frame?{...f.frame,demonstrations:[]}:null;});
   const decisions=new Map(round.decisions.map(d=>[d.observer,d]));

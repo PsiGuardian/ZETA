@@ -81,6 +81,13 @@ export class MaterialAgency{
   const p=this.#pending;check(p&&sequence===p.sequence&&nat(tick)&&tick>=this.#tick&&['confirmed','refused','uncertain'].includes(status));check(p.dispatch!=='confirmed'||status==='confirmed');
   this.#tick=tick;if(status==='refused'){this.#abandon(tick);return {status:'replan'};}p.dispatch=status;return {status:'pending',intent:copy(p)};
  }
+ // A context can disappear after a completed step. Release only the remaining, uncommitted plan.
+ // Do not block its actions or learn from missing context. Never discard an outstanding transaction.
+ releaseIdlePlan(tick){
+  check(this.#plan!==null&&this.#pending===null&&nat(tick)&&tick>=this.#tick);
+  this.#tick=tick;this.#plan=null;this.#index=0;
+  return {status:'context-released',learned:false};
+ }
  // Trusted journal owner has established that no command was admitted for this subject.
  // This is a local cancellation, not a physical refusal or an experimental outcome.
  discardUndispatched(sequence,tick){

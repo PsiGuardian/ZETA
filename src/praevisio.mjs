@@ -13,10 +13,10 @@ function personal(history,goal,options){
 }
 function estimate(rows,t,halfLife,operation){
  const data=rows.filter(e=>e.operation===operation&&e.outcomeTick<=t);
- let w=0,w2=0,positive=0,mean=0,second=0;
- for(const e of data){const q=2**(-(t-e.outcomeTick)/halfLife);w+=q;w2+=q*q;positive+=q*Number(e.result==='positive');mean+=q*e.delta;second+=q*e.delta*e.delta;}
- check([w,w2,mean,second].every(Number.isFinite));
- return {operation,asOfTick:t,count:data.length,effectiveWeight:w,effectiveSampleSize:w2?w*w/w2:0,probability:(1+positive)/(2+w),expectedSignedDelta:w?mean/w:null,spread:w?Math.sqrt(Math.max(0,second/w-(mean/w)**2)):null,evidence:data.map(e=>e.outcomeId),assumption:'recency-weighted observational association'};
+ let w=0,w2=0,positive=0,mean=0,second=0,gain=0,loss=0,harmWeight=0;
+ for(const e of data){const q=2**(-(t-e.outcomeTick)/halfLife);w+=q;w2+=q*q;positive+=q*Number(e.result==='positive');mean+=q*e.delta;second+=q*e.delta*e.delta;gain+=q*Math.max(0,e.delta);loss+=q*Math.max(0,-e.delta);harmWeight+=q*Number(e.delta<0);}
+ check([w,w2,mean,second,gain,loss,harmWeight].every(Number.isFinite));
+ return {operation,asOfTick:t,count:data.length,effectiveWeight:w,effectiveSampleSize:w2?w*w/w2:0,probability:(1+positive)/(2+w),expectedSignedDelta:w?mean/w:null,expectedGain:w?gain/w:null,expectedLoss:w?loss/w:null,observedLossFrequency:w?harmWeight/w:null,spread:w?Math.sqrt(Math.max(0,second/w-(mean/w)**2)):null,evidence:data.map(e=>e.outcomeId),assumption:'recency-weighted observational association'};
 }
 export function forecasts(history,goal,{tick,operations,...options}={}){
  check(nat(tick)&&Array.isArray(operations)&&operations.length<=256&&Array.from(operations).every(token)&&new Set(operations).size===operations.length);
@@ -64,5 +64,5 @@ export function validateForecastTrials(rows,limit,tick){
 }
 export function onlineForecastAudit(rows){
  const scored=rows.filter(r=>r.observed!==null),n=scored.length;
- return {count:rows.length,scored:n,ambiguous:rows.length-n,meanBrier:n?scored.reduce((s,r)=>s+(r.probability-r.observed)**2,0)/n:null,baselineBrier:n?.25:null,meanLogLoss:n?scored.reduce((s,r)=>s-Math.log(r.observed?r.probability:1-r.probability),0)/n:null,trials:structuredClone(rows)};
+ return {count:rows.length,scored:n,ambiguous:rows.length-n,meanBrier:n?scored.reduce((s,r)=>s+(r.probability-r.observed)**2,0)/n:null,baselineBrier:n ? .25 : null,meanLogLoss:n?scored.reduce((s,r)=>s-Math.log(r.observed?r.probability:1-r.probability),0)/n:null,calibration:Array.from({length:5},(_,i)=>{const a=scored.filter(r=>Math.min(4,Math.floor(r.probability*5))===i);return {lower:i/5,upper:(i+1)/5,count:a.length,meanPrediction:a.length?a.reduce((s,r)=>s+r.probability,0)/a.length:null,observedFrequency:a.length?a.reduce((s,r)=>s+r.observed,0)/a.length:null};}),trials:structuredClone(rows)};
 }

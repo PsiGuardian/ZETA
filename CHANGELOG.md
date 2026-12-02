@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.0 — EXPERIMENTUM
+
+Moteur générique de sélection informationnelle des expériences, hypothèses révisables, contextes et contre-exemples, objectifs dérivés des déficits VITA, préférence exploratoire native et observations personnelles avant/après les actions réellement effectuées. Checkpoint PERCEPTIO compatible et rejet des événements futurs. Validation du candidat : [171 tests réussis](https://github.com/PsiGuardian/ZETA/actions/runs/46840588692). Parcours opt-in ; les opérations matérielles inédites, le modèle des capteurs et les lois causales restent distincts. AETAS et profils historiques inchangés.
+
 ## 1.20.0 — ASSOCIATIO
 
 Association action-résultat depuis les événements PERCEPTIO ; séparation des témoignages et essais propres, mesures contextuelles, séquences lacunaires, préférence exploratoire native bornée et checkpoint opt-in. Les profils et le SDK historiques restent inchangés. Validation du candidat : [155/155 tests](https://github.com/PsiGuardian/ZETA/actions/runs/46836651337). Les capteurs et objectifs sont fournis par un hôte de confiance, les opérations nouvelles nécessitent des ports physiques ; aucune technologie ou recette n'est débloquée. Voir docs/ASSOCIATIO-candidate.md.

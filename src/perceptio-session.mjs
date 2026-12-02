@@ -1,4 +1,4 @@
-import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest} from './sapientia.mjs';
+import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest,objectiveKey} from './sapientia.mjs';
 import {localSkills,proposeCooperation,respondCooperation} from './societas.mjs';
 import {proposeIntentio,respondIntentio,reviewIntentio,normalizeIntentio} from './intentio.mjs';
 import {actioIntent} from './actio.mjs';

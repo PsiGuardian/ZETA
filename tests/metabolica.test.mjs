@@ -134,3 +134,30 @@ test('TRADITIO VITALIS from personal native-receipt associations to bilateral hi
  assert.equal(assertVitalTradition(e.vitalTradition,e),true);assert.deepEqual(e,feed(structuredClone(d),5,6,5,15,7,[receipt(5,6,1)]));
  assert.equal(e.receiptIds.length,3);const bad=structuredClone(e.vitalTradition);bad.learners[1].practices[0].outcomes[0].outcome='improved';assert.throws(()=>assertVitalTradition(bad,e));
 });
+
+test('HEREDITAS through AUCTORITAS: postnatal offer and independent consent from native receipt associations',()=>{
+ const teacher='w:human:1',learner='w:human:3';
+ const bindings=[{organismId:teacher,actorId:'a',bodyId:'a',position:{x:0,z:0}},{organismId:learner,actorId:'c',bodyId:'c',position:{x:0,z:1}}];
+ const make=(tick,revision,i,b)=>{
+  const p=regionalPacket(),n=p.metabolism.vascularNetworks[0];
+  p.tick=tick;p.revision=revision;p.organismId=bindings[i].organismId;p.metabolism.massKg=4+(88+b)/1000;p.metabolism.totals[1].liquidG=88+b;
+  for(const [j,g,min] of [[0,88,80],[1,b,40]]){const s=p.metabolism.segments[j],c=n.compartments[j];s.massKg=2+g/1000;s.constituents[1].liquidG=g;Object.assign(c,{minG:min,liquidG:g,deficitG:Math.max(0,min-g),capacityRemainingG:c.maxG-g,pressurePa:g*10});}
+  if(i===1){const map={a:'c',b:'d'};p.actorId=p.metabolism.actorId=p.metabolism.energy.actorId=n.actorId=n.perfusion.actorId=n.regeneration.actorId='c';for(const rows of [p.metabolism.segments,n.compartments,n.perfusion.regions,n.regeneration.regions])for(const r of rows)r.bodyId=map[r.bodyId];}
+  return p;
+ };
+ const source=(tick,revision,b,bodyId,x)=>({version:1,scope:'w',tick,revision,organismId:b.organismId,actorId:b.actorId,bodyId,constituent:ref,phase:'liquid',availableG:100,position:{x,z:0},frame:'natura-world',status:'observed'});
+ const receipt=(tick,revision,i)=>({version:1,scope:'w',tick,organismId:bindings[i].organismId,actorId:bindings[i].actorId,nativeReceiptId:'tvi-'+tick,fromRevision:revision-1,revision,from:'spring',to:i?'d':'b',constituent:ref,phase:'liquid',grams:5,handlingWorkUJ:10,workCreditedUJ:0,energyConversion:null,biologicalCreditAuthorized:false});
+
+ const state={tick:20,agents:[{id:1,cell:0,natura:{position:{x:0,z:0},visited:[0]}},{id:3,cell:0,natura:{position:{x:0,z:1},visited:[0]}}],vita:{lineage:[{id:1,born:0,parents:[],death:null},{id:2,born:0,parents:[],death:20},{id:3,born:20,parents:[1,2],death:null}]},metrics:{migrations:0},auctoritas:initAuthority()},config={locomotionAuthority:'external-v1',subsistenceAuthority:'external-acquisition-v1',width:2,height:2},physics={natura:{cellAt:()=>0}};
+ const batch=(tick,revision,a,b,intakes=[],encounter=true)=>({schema:1,worldId:'w',scope:'w',tick,revision,frame:'natura-world',rows:bindings.map(b=>({...b,command:null})),metabolicFeedback:{version:1,observations:[make(tick,revision,0,a),make(tick,revision,1,b)],intakes,resources:bindings.flatMap(b=>[source(tick,revision,b,'near',1),source(tick,revision,b,'spring',3)]),vitalEncounters:encounter?[{version:1,scope:'w',tick,revision,a:teacher,b:learner}]:[]}});
+ const next=(s,b)=>{applyAuthority(s,prepareAuthority(s,config,physics,'w',b));finishAuthority(s,[]);s.tick++;assertAuthority(s,config);return s.auctoritas.metabolic;};
+ const boot=batch(20,0,5,12,[],false),badBirth=batch(20,0,5,12);assert.throws(()=>prepareAuthority(state,config,physics,'w',badBirth));
+ const a=next(state,boot);assert.equal(a.vitalTradition.learners[1].practices.length,0);
+ next(state,batch(21,1,10,12,[receipt(21,1,0)]));
+ const c=next(state,batch(22,2,15,12,[receipt(22,2,0)]));assert.equal(c.hereditas.offers.length,1);assert.equal(c.vitalTradition.learners[1].practices.length,0);
+ const saved=structuredClone(state),accept=batch(23,3,15,12);
+ const injected=structuredClone(accept);injected.metabolicFeedback.vitalExchanges=[];assert.throws(()=>prepareAuthority(state,config,physics,'w',injected));assert.deepEqual(state,saved);
+ const d=next(state,accept);assert.equal(d.hereditas.provenance[0].relationship,'parent-to-child');assert.deepEqual(d.vitalTradition.learners[1].practices[0].outcomes,[]);assert.deepEqual(d,next(saved,accept));assert.deepEqual(state,saved);
+ const bad=structuredClone(state);bad.auctoritas.metabolic.hereditas.provenance=[];assert.throws(()=>assertAuthority(bad,config));
+ const e=next(state,batch(24,4,15,7,[receipt(24,4,1)]));assert.equal(e.vitalTradition.plans[1].recommendation,null);assert.equal(e.vitalTradition.learners[1].practices[0].outcomes[0].outcome,'worsened');
+});

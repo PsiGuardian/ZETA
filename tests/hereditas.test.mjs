@@ -18,3 +18,8 @@ test('non-parental exchange; absent encounter or adverse teacher evidence cancel
  const c=frame(3,{bad:true});step(a,c,[encounter(c,teacher,peer)]);assert.equal(c.hereditas.provenance.length,0);
  const d=frame(3);step(a,d,[encounter(d,teacher,peer)]);assert.equal(d.hereditas.provenance[0].relationship,'non-parental');
 });
+
+test('teacher proposal does not consult learner private need; learner may decline independently',()=>{
+ const a=frame(2);a.sustentatio.plans[1].candidates=[];step(null,a,[encounter(a,teacher,child)]);assert.equal(a.hereditas.offers.length,1);
+ const b=frame(3);b.sustentatio.plans[1].candidates=[];step(a,b,[encounter(b,teacher,child)]);assert.equal(b.hereditas.provenance.length,0);assert.equal(b.vitalTradition.learners[1].practices.length,0);
+});

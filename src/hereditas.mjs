@@ -40,7 +40,7 @@ function offers(m,encounters,map){
    const p=m.sustentatio.plans.find(p=>p.organismId===teacher);
    for(const r of p?.responses??[]){
     const o=offerVitalPractice(m,teacher,learner,r.bodyId,r.constituent);
-    if(o&&consent(m,o)&&!rows.some(x=>key(x)===key(o)))rows.push(o);
+    if(o&&!rows.some(x=>key(x)===key(o)))rows.push(o);
    }
   }
  }
@@ -60,21 +60,22 @@ export function advanceHereditas(previous,current,encounters,{worldId,lineage}){
  const tradition=updateVitalTradition(previous,current,exchanges),m={...current,vitalTradition:tradition};
  const active=r=>tradition.learners.some(l=>l.organismId===r.offer.learner&&l.practices.some(p=>p.teacher===r.offer.teacher&&p.bodyId===r.offer.bodyId&&eq(p.constituent,r.offer.constituent)&&p.heardTick===r.heardTick&&p.heardRevision===r.heardRevision));
  const provenance=[...(previous?.hereditas?.provenance??[]).filter(active),...accepted].sort((a,b)=>a.heardTick-b.heardTick||order(key(a.offer),key(b.offer)));
- const ledger={version:1,scope:m.scope,tick:m.tick,revision:m.revision,encounters:copy(encounters).sort((a,b)=>order(pair(a.a,a.b),pair(b.a,b.b))),offers:offers(m,keys,map),provenance};
+ const ledger={version:1,scope:m.scope,tick:m.tick,revision:m.revision,startTick:previous?.hereditas?.startTick??m.tick,encounters:copy(encounters).sort((a,b)=>order(pair(a.a,a.b),pair(b.a,b.b))),offers:offers(m,keys,map),provenance};
  assertHereditas(ledger,m,{worldId,lineage});return {vitalTradition:tradition,hereditas:ledger};
 }
 export function assertHereditas(ledger,current,{worldId,lineage}){
- check(ledger?.version===1&&ledger.scope===current.scope&&ledger.tick===current.tick&&ledger.revision===current.revision&&current.vitalTradition&&Array.isArray(ledger.provenance));
+ check(ledger?.version===1&&ledger.scope===current.scope&&ledger.tick===current.tick&&ledger.revision===current.revision&&current.vitalTradition&&nat(ledger.startTick)&&ledger.startTick<=current.tick&&Array.isArray(ledger.provenance));
  const map=ancestry(worldId,lineage),keys=encounterKeys(current,ledger.encounters,map);
  check(eq(ledger.offers,offers(current,keys,map)));
  const seen=new Set();
  for(const r of ledger.provenance){
   const o=r.offer,k=JSON.stringify([key(o),r.heardTick]);
-  check(!seen.has(k)&&o.scope===current.scope&&o.tick===r.heardTick-1&&o.revision<r.heardRevision&&r.heardTick<=current.tick&&r.heardRevision<=current.revision&&r.relationship===relationship(map,o,r.heardTick));
+  check(!seen.has(k)&&o.scope===current.scope&&o.tick===r.heardTick-1&&nat(o.revision)&&nat(r.heardRevision)&&r.heardTick>ledger.startTick&&o.revision<r.heardRevision&&r.heardTick<=current.tick&&r.heardRevision<=current.revision&&r.relationship===relationship(map,o,r.heardTick)&&r.relationship===relationship(map,o,o.tick));
   seen.add(k);
   const learner=current.vitalTradition.learners.find(l=>l.organismId===o.learner);
   check(learner?.practices.some(p=>p.teacher===o.teacher&&p.bodyId===o.bodyId&&eq(p.constituent,o.constituent)&&p.heardTick===r.heardTick&&p.heardRevision===r.heardRevision));
   if(r.heardTick===current.tick)check(r.heardRevision===current.revision&&keys.has(pair(o.teacher,o.learner)));
  }
+ for(const l of current.vitalTradition.learners)for(const p of l.practices)if(p.heardTick>=ledger.startTick)check(ledger.provenance.some(r=>r.offer.learner===l.organismId&&r.offer.teacher===p.teacher&&r.offer.bodyId===p.bodyId&&eq(r.offer.constituent,p.constituent)&&r.heardTick===p.heardTick&&r.heardRevision===p.heardRevision));
  return true;
 }

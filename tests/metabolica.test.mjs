@@ -74,3 +74,19 @@ test('PERENNITAS is checkpointed by AUCTORITAS, replays exactly and rejects a fa
  const plan=state.auctoritas.metabolic.perennitas.plans[0];assert.equal(plan.tasks.find(x=>x.kind==='request-repair').consecutiveObservations,2);
  const bad=structuredClone(state);bad.auctoritas.metabolic.perennitas.plans[0].tasks[0].status='executed';assert.throws(()=>assertAuthority(bad,config));
 });
+
+test('receipt history has no artificial 4096-ID lifetime cap and still refuses old identifiers',()=>{
+ const prior={version:1,scope:'w',tick:0,revision:1,receiptIds:Array.from({length:4096},(_,i)=>'old-'+i)},b={scope:'w',tick:1,revision:2,previousRevision:1,bindings:[{organismId:packet.organismId,actorId:'a',bodyId:'a'}]};
+ const r={version:1,scope:'w',tick:1,organismId:packet.organismId,actorId:'a',nativeReceiptId:'new',fromRevision:1,revision:2,from:'source',to:'a',constituent:ref,phase:'liquid',grams:12,handlingWorkUJ:120,workCreditedUJ:0,energyConversion:null,biologicalCreditAuthorized:false};
+ const result=receiveMetabolicFeedback(prior,{version:1,observations:[packet],intakes:[r]},b);assert.equal(result.receiptIds.length,4097);
+ assert.throws(()=>receiveMetabolicFeedback(prior,{version:1,observations:[packet],intakes:[{...r,nativeReceiptId:'old-0'}]},b));
+ const next={...b,tick:2,revision:3,previousRevision:2},p={...packet,tick:2,revision:3};
+ assert.throws(()=>receiveMetabolicFeedback(structuredClone(result),{version:1,observations:[p],intakes:[{...r,tick:2,fromRevision:2,revision:3,nativeReceiptId:'old-0'}]},next));
+});
+test('optional resource sightings feed the same metabolic barrier, never current knowledge of an unseen source',()=>{
+ const p=regionalPacket(),n=p.metabolism.vascularNetworks[0];n.compartments[0].minG=80;n.compartments[1].minG=40;n.compartments[1].deficitG=28;
+ const b={scope:'w',tick:1,revision:2,previousRevision:0,bindings:[{organismId:p.organismId,actorId:'a',bodyId:'a',position:{x:1,z:1}}]},r={version:1,scope:'w',tick:1,revision:2,organismId:p.organismId,actorId:'a',bodyId:'spring',constituent:ref,phase:'liquid',availableG:50,position:{x:3,z:1},frame:'natura-world',status:'observed'};
+ const a=receiveMetabolicFeedback(null,{version:1,observations:[p],intakes:[],resources:[r]},b);assert.equal(a.sustentatio.plans[0].candidates[0].source.bodyId,'spring');
+ const next={...p,tick:2,revision:3},opts={...b,tick:2,revision:3,previousRevision:2},z=receiveMetabolicFeedback(a,{version:1,observations:[next],intakes:[]},opts);assert.equal(z.sustentatio.plans[0].status,'no-current-source');
+ assert.deepEqual(z,receiveMetabolicFeedback(structuredClone(a),{version:1,observations:[next],intakes:[]},opts));
+});

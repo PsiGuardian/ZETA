@@ -1,3 +1,4 @@
+import {assertSustentatio} from './sustentatio.mjs';
 import {assertPerennitas} from './perennitas.mjs';
 import {maintenanceFeedback} from './maintentio.mjs';
 import {assertRegulatio} from './regulatio.mjs';
@@ -77,11 +78,13 @@ export function assertAuthority(s,c){
   const a=live.get(r.organismId);if(a)check(distance(a.a.natura.position,r.position)<=1e-8);
   received.add(r.organismId);}
  for(const id of live.keys())if(byId.has(id))check(received.has(id));
- if(x.metabolic!==undefined){const m=x.metabolic;check(c.subsistenceAuthority==='external-acquisition-v1'&&m.version===1&&m.scope===x.scope&&m.tick===x.tick&&m.revision===x.revision&&Array.isArray(m.receiptIds)&&m.receiptIds.length<=4096&&new Set(m.receiptIds).size===m.receiptIds.length&&m.receiptIds.every(token)&&Array.isArray(m.observations)&&Array.isArray(m.intentions)&&Array.isArray(m.intakes));
+ if(x.metabolic!==undefined){const m=x.metabolic;check(c.subsistenceAuthority==='external-acquisition-v1'&&m.version===1&&m.scope===x.scope&&m.tick===x.tick&&m.revision===x.revision&&Array.isArray(m.receiptIds)&&new Set(m.receiptIds).size===m.receiptIds.length&&m.receiptIds.every(token)&&Array.isArray(m.observations)&&Array.isArray(m.intentions)&&Array.isArray(m.intakes));
   for(const v of m.observations)check(byId.get(v.organismId)?.actorId===v.actorId&&v.scope===x.scope&&v.tick===x.tick&&v.revision===x.revision);
-  for(const r of m.intakes)check(m.receiptIds.includes(r.nativeReceiptId)&&r.biologicalCreditAuthorized===false&&r.revision<=x.revision&&r.fromRevision>=x.previousRevision);
+  const receiptIds=new Set(m.receiptIds);
+  for(const r of m.intakes)check(receiptIds.has(r.nativeReceiptId)&&r.biologicalCreditAuthorized===false&&r.revision<=x.revision&&r.fromRevision>=x.previousRevision);
   if(m.regulation!==undefined)assertRegulatio(m.regulation,m);
   if(m.maintenance!==undefined)check(m.regulation!==undefined&&JSON.stringify(m.maintenance)===JSON.stringify(maintenanceFeedback(m)));
   if(m.perennitas!==undefined){check(m.maintenance!==undefined);assertPerennitas(m.perennitas,m);}
+  if(m.sustentatio!==undefined){check(m.perennitas!==undefined);assertSustentatio(m.sustentatio,m,x.outcomes);}
  }
 }

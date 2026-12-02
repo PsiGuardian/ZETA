@@ -1,3 +1,4 @@
+import {updateSustentatio,assertSustentatio} from './sustentatio.mjs';
 import {updatePerennitas,assertPerennitas} from './perennitas.mjs';
 import {maintenanceFeedback} from './maintentio.mjs';
 import {updateRegulatio,assertRegulatio} from './regulatio.mjs';
@@ -52,7 +53,7 @@ export function metabolicIntent(view,{reserveFloorUJ=0}={}){
 export function receiveMetabolicFeedback(previous,feedback,{scope,tick,revision,previousRevision,bindings}){
  check(id(scope)&&nat(tick)&&nat(revision)&&Number.isSafeInteger(previousRevision)&&previousRevision>=-1&&revision>previousRevision&&feedback?.version===1&&Array.isArray(feedback.observations)&&Array.isArray(feedback.intakes)&&feedback.intakes.length<=64);
  if(previous!==null){check(previous.version===1&&previous.scope===scope&&previous.tick===tick-1&&previous.revision===previousRevision&&Array.isArray(previous.receiptIds));}
- const bound=index(bindings,'organismId'),seen=new Set(previous?.receiptIds??[]);check(seen.size===(previous?.receiptIds.length??0)&&seen.size<=4096);
+ const bound=index(bindings,'organismId'),seen=new Set(previous?.receiptIds??[]);check(seen.size===(previous?.receiptIds.length??0)&&[...seen].every(id));
  const observations=[],intents=[],received=[];
  for(const raw of index(feedback.observations,'organismId').values()){
   const b=bound.get(raw.organismId);check(b&&b.actorId===raw.actorId&&raw.scope===scope&&raw.tick===tick&&raw.revision===revision);
@@ -70,9 +71,9 @@ export function receiveMetabolicFeedback(previous,feedback,{scope,tick,revision,
   const e=r.energyConversion;check(e===null?r.workCreditedUJ===0:e&&e.sourceBodyId===r.from&&e.consumedG===r.grams&&nat(e.potentialDebitedUJ)&&nat(e.unrecoveredUJ)&&nat(e.remainingPotentialUJ)&&e.workCreditedUJ===r.workCreditedUJ&&e.potentialDebitedUJ===e.workCreditedUJ+e.unrecoveredUJ);
   seen.add(r.nativeReceiptId);revisions.add(r.revision);received.push(copy(r));
  }
- check(seen.size<=4096);
  const result={version:1,scope,tick,revision,observations:observations.sort((a,b)=>sort(a.organismId,b.organismId)),intentions:intents.sort((a,b)=>sort(a.organismId,b.organismId)||sort(a.kind,b.kind)),intakes:received.sort((a,b)=>a.revision-b.revision),receiptIds:[...seen].sort(sort)};
  if(previous?.regulation||observations.some(v=>v.homeostasis)){result.regulation=updateRegulatio(previous?.regulation??null,result);assertRegulatio(result.regulation,result);}
  if(result.regulation){result.maintenance=maintenanceFeedback(result);result.perennitas=updatePerennitas(previous?.perennitas??null,result);assertPerennitas(result.perennitas,result);}
+ if(feedback.resources!==undefined||previous?.sustentatio){check(result.perennitas);result.sustentatio=updateSustentatio(previous?.sustentatio??null,result,feedback.resources??[],bindings);assertSustentatio(result.sustentatio,result,bindings);}
  return result;
 }

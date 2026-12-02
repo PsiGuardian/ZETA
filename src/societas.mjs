@@ -73,8 +73,10 @@ export function respondCooperation(history,rows,tick,physiology,policy={}){
  for(const r of localRows(history,tick)){
   if(!r.kind.startsWith('cooperation-request:'))continue;
   const operation=r.kind.slice('cooperation-request:'.length),requester=peer(observer,measuredId(r));
-  if(!id(operation)||!requester||!present.has(requester)||r.subject!==requestId(requester,observer,operation,tick))continue;
-  requests.set(r.subject,{id:r.subject,requester,recipient:observer,operation,tick});
+  // Capture is atomic and occurs once per tick: a newly proposed message can only
+  // be observed on the following tick. Late, premature and replayed requests expire.
+  if(tick===0||!id(operation)||!requester||!present.has(requester)||r.subject!==requestId(requester,observer,operation,tick-1))continue;
+  requests.set(r.subject,{id:r.subject,requester,recipient:observer,operation,tick:tick-1});
  }
  let accepted=false;
  return [...requests.values()].sort((a,b)=>cmp(a.id,b.id)).map(request=>{

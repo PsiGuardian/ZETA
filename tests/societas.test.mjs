@@ -9,7 +9,7 @@ const present=(observer,n,t=tick)=>({id:'present:'+n,observer,subject:'w:human:'
 const aff=(observer)=>({id:'aff',observer,subject:'soil',kind:'affordance:move',tick,signals:[{name:'available-amount',unit:'g',value:40,sigma:0}]});
 const hist=(observer,rows)=>({observer,rows});
 const frame={objective:{metric:'mass',unit:'g'},context:{operations:['move'],sites:[{id:'soil',destination:false,reachable:true,value:100,sigma:0},{id:'cache',destination:true,reachable:true,value:0,sigma:0,capacity:100}]}};
-const request=(requester,n)=>({id:'req:'+n,observer:B,subject:'societas:3:'+n+':2:move',kind:'cooperation-request:move',tick,signals:[signal(n)]});
+const request=(requester,n)=>({id:'req:'+n,observer:B,subject:'societas:2:'+n+':2:move',kind:'cooperation-request:move',tick,signals:[signal(n)]});
 test('private witnessed competence deduplicates multi-objective observations and does not infer own skill',()=>{
  const s=localSkills(A,[w1,w1,w2],tick);assert.equal(s.length,1);assert.equal(s[0].actor,B);assert.equal(s[0].successes,2);assert.equal(s[0].status,'practiced');
  assert.equal(localSkills(A,[w1,w1],tick)[0].status,'tentative');
@@ -40,4 +40,13 @@ test('native private cooperation queries replay without changing the engine or k
  s.step(3);s.capture();const before=s.checkpoint(),r=PerceptioSession.restore(before,x=>ZetaGameBridge.restore(x),sensor);
  assert.deepEqual(s.socialSkills(B),[]);assert.equal(s.cooperationResponses(B)[0].status,'declined');assert.deepEqual(s.cooperationResponses(B),r.cooperationResponses(B));
  assert.deepEqual(s.cooperationProposal(A,[frame]),r.cooperationProposal(A,[frame]));assert.deepEqual(s.checkpoint(),before);assert.deepEqual(r.checkpoint(),before);assert.equal(Object.hasOwn(s.publicView(),'socialSkills'),false);
+});
+
+test('messages issued after capture are receivable on the next tick only, never on a later replay',()=>{
+ const emitted=proposeCooperation(hist(A,[present(A,2),aff(A)]),[w1,w2],[frame],tick,phys).request;
+ const event={id:'delivered',observer:B,subject:emitted.id,kind:'cooperation-request:move',tick:tick+1,signals:[signal(1)]};
+ assert.deepEqual(respondCooperation(hist(B,[present(B,1,tick),{...event,tick}]),personal,tick,phys),[]);
+ const result=respondCooperation(hist(B,[present(B,1,tick+1),event]),personal,tick+1,phys);
+ assert.deepEqual(result,[{request:emitted,status:'accepted',reason:null}]);
+ assert.deepEqual(respondCooperation(hist(B,[present(B,1,tick+2),{...event,tick:tick+2}]),personal,tick+2,phys),[]);
 });

@@ -4,6 +4,7 @@ import {proposeIntentio,respondIntentio,reviewIntentio,normalizeIntentio} from '
 import {actioIntent} from './actio.mjs';
 import {artifexHypothesis} from './artifex.mjs';
 import {discoverConfigurations,compareConfigurations} from './configuratio.mjs';
+import {proposeConfiguration,respondConfiguration,reviewConfiguration} from './configuratio-consent.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {InventionLab} from './inventio.mjs';
@@ -238,6 +239,9 @@ export class PerceptioSession {
  // Private bounded search and trial comparison; no motor permission or shared book.
  configuratioCandidates(observer){const c=this.#intentioContext(observer);return discoverConfigurations(c.h,c.tick,c.physiology,c.policy);}
  configuratioTrials(observer){const c=this.#intentioContext(observer);return compareConfigurations(c.h,c.tick);}
+ configuratioProposal(observer){const c=this.#intentioContext(observer);return proposeConfiguration(c.h,c.tick,c.physiology,c.policy);}
+ configuratioResponses(observer){const c=this.#intentioContext(observer);return respondConfiguration(c.h,c.tick,c.physiology,c.policy);}
+ configuratioReview(observer,offer){const c=this.#intentioContext(observer);return reviewConfiguration(c.h,offer,c.tick,c.physiology,c.policy);}
  // Reports describe only this individual's own practice and identified witnesses.
  materialPractice(observer){this.#sync(this.publicView());const books=this.#inventions.get(observer);return summarizePractice(books?[...books.values()].flatMap(b=>b.snapshot().rows):[]);}
  materialTradition(observer,objective){

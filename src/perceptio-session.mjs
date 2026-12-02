@@ -12,6 +12,7 @@ import {discoverConfigurations,compareConfigurations} from './configuratio.mjs';
 import {proposeConfiguration,respondConfiguration,reviewConfiguration} from './configuratio-consent.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
+import {creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {isImitationEvent,updateImitation,assertImitation,imitationModels,imitationCandidates,chooseImitation,compareImitation} from './imitatio.mjs';
 import {behavioralPreferences,preferenceCandidates,openPreferredActivity} from './praeferentia.mjs';
@@ -178,6 +179,10 @@ export class PerceptioSession {
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
   return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning,relationalLearning,fidesArchive:relationalLearning?this.#fides.get(observer):null});
  }
+ participationExpression(observer,creationId,index,window,options){const c=this.#intentioContext(observer),a=this.#creations.get(observer);return a?creationContribution(a,c.h,c.tick,creationId,index,window,c.physiology,{...options,...c.policy}):null;}
+ participationProposal(observer,options){const c=this.#intentioContext(observer);return proposeParticipation(c.h,c.tick,c.physiology,{...options,...c.policy});}
+ participationResponses(observer,options){const c=this.#intentioContext(observer);return respondParticipation(c.h,c.tick,c.physiology,{...options,...c.policy});}
+ participationReview(observer,proposal,options={}){const c=this.#intentioContext(observer);return reviewParticipation(c.h,proposal,c.tick,c.physiology,{...options,...c.policy});}
  creationCandidates(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);const a=this.#imitation.get(observer);return a?creationCandidates(a,h,this.publicView().tick):[];}
  privateCreations(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);return structuredClone(this.#creations.get(observer)?.rows??[]);}
  openCreation(observer,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);if(!a)return null;const next=openCreation(a,this.#exploration.get(observer)??null,this.#creations.get(observer)??null,c.h,c.tick,c.physiology,{...options,...c.policy});if(next.creation)this.#creations.set(observer,next.archive);return next.creation;}

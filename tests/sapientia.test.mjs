@@ -15,3 +15,26 @@ test('real newborn learns through a parental observation, never from birth; prov
 test('population agenda replays with locally admitted affordances, no shared knowledge',()=>{const observer='w:human:1',sensor=({observer:id,tick})=>id===observer?[{id:'aff:'+tick,observer:id,subject:'soil',kind:'affordance:move',tick,signals:[{name:'available-amount',unit:'g',value:40,sigma:0}]}]:[],s=new PerceptioSession(new ZetaGameBridge({worldId:'w',config:{biology:'vita-v1',seed:27,width:3,height:3,initialPopulation:24,maxPopulation:80,maxTicks:2048}}),sensor);const local=()=>[frame()];const r=s.sapientRound(local);assert.equal(r.decisions.length,24);assert.equal(r.decisions.find(x=>x.observer==='w:human:2').status,'explore');assert.equal(r.decisions.find(x=>x.observer===observer).objective.metric,'mass');const saved=s.checkpoint(),b=PerceptioSession.restore(saved,x=>ZetaGameBridge.restore(x),sensor);assert.deepEqual(b.sapientRound(local),s.sapientRound(local));assert.deepEqual(b.checkpoint(),s.checkpoint());});
 
 test('native material route requires current measured coordinates and respects survival/inquiry priorities',()=>{const p={kind:'navigate',dispatch:'proposed',observer:'w:human:1',target:'soil',subject:'agency:1:1'},m=new EventMemory(p.observer,()=>true);m.ingest({id:'location',observer:p.observer,subject:p.target,kind:'site-position:natura-world',tick:1,signals:[{name:'x',unit:'m',value:10,sigma:0},{name:'z',unit:'m',value:20,sigma:0}]});const r=localRouteRequest(m.snapshot(),p,1);assert.deepEqual(routeEvidence(m.snapshot(),r,1),{x:10,z:20});assert.equal(localRouteRequest(m.snapshot(),p,2),null);const agent={age:30,energy:90,natura:{activity:'explore'},vita:{hydration:90,satiety:90,rest:90,physiology:{hygiene:90}}},base={action:'explore',target:0,site:null},route={...r,position:{x:10,z:20}},grid={width:3,height:3},physical={cellAt:()=>2};assert.equal(materialRoutePlan(agent,base,route,grid,physical).target,2);assert.equal(materialRoutePlan({...agent,energy:10},base,route,grid,physical),base);const investigation={...base,investigation:true};assert.equal(materialRoutePlan(agent,investigation,route,grid,physical),investigation);assert.equal(materialRoutePlan(agent,base,route,grid,physical,{blocked:true}),base);});
+
+// The social models are the existing native LINGUA/INSTITUTION/TRADITIO modules.
+test('SAPIENTIA multi-population campaign: native conventions, demographic continuity and checkpoint replay',()=>{
+ const reports=[];
+ for(const seed of [27,91,197]){
+  const config={biology:'vita-v1',echo:'echo-v5',seed,width:3,height:3,initialPopulation:40,maxPopulation:80,maxTicks:1024};
+  const b=new ZetaGameBridge({worldId:'campaign:'+seed,config});b.enableLingua({policy:'active'});b.enableInstitution({policy:'active'});
+  const s=new PerceptioSession(b,()=>[],{limit:32});
+  for(let i=0;i<120;i++)s.advanceSapience();
+  const saved=s.checkpoint(),restored=PerceptioSession.restore(saved,x=>ZetaGameBridge.restore(x),()=>[]);
+  for(let i=0;i<80;i++){s.advanceSapience();restored.advanceSapience();}
+  assert.deepEqual(restored.checkpoint(),s.checkpoint());
+  const e=ZetaGameBridge.restore(s.checkpoint().bridge),lingua=e.linguaReport(),institution=e.institutionReport();
+  assert.equal(lingua.tick,200);assert.equal(institution.tick,200);
+  assert.ok(lingua.totals.rounds>0);assert.ok(institution.totals.attempts>0);
+  assert.ok(lingua.totals.correct<=lingua.totals.rounds);
+  const native=e.observe();assert.equal(native.tick,200);
+  const row={seed,tick:native.tick,population:native.agents.length,signaling:lingua.totals.rounds,recognized:lingua.totals.correct,gifts:institution.totals.gifts,formed:institution.totals.formed};
+  reports.push(row);console.log('SAPIENTIA_CAMPAIGN '+JSON.stringify(row));
+  assert.ok(s.publicView().individuals.every(a=>a.id.startsWith('campaign:'+seed+':human:')));
+ }
+ assert.ok(new Set(reports.map(r=>JSON.stringify([r.population,r.signaling,r.gifts,r.formed]))).size>1);
+});

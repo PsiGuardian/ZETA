@@ -1,4 +1,4 @@
-import {chooseAgenda,summarizePractice,agendaCandidates} from './sapientia.mjs';
+import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest} from './sapientia.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {InventionLab} from './inventio.mjs';
@@ -21,14 +21,16 @@ export class PerceptioSession {
  step(n=1){this.#bridge.step(n);this.#sync(this.publicView());return this.publicView();}
  // The native engine remains the decision owner. Capture happens before its next tick.
  stepAssociated(goal){requireValue(typeof this.#bridge.stepWithAssociations==='function');this.capture();this.#bridge.stepWithAssociations([...this.#memories.values()].map(m=>m.snapshot()),goal);const view=this.publicView();this.#sync(view);return view;}
- stepExperimental({predictive=false,strategic=false,abstractive=false,metacognitive=false}={}){
-  requireValue(typeof predictive==='boolean'&&typeof strategic==='boolean'&&typeof abstractive==='boolean'&&typeof metacognitive==='boolean');
+ stepExperimental({predictive=false,strategic=false,abstractive=false,metacognitive=false,materialNavigation=false}={}){
+  requireValue(typeof predictive==='boolean'&&typeof strategic==='boolean'&&typeof abstractive==='boolean'&&typeof metacognitive==='boolean'&&typeof materialNavigation==='boolean');
   requireValue(typeof this.#bridge.stepWithExperiments==='function');
   this.capture();
   const before=publicIndividuals(this.#bridge.observe());
   const prepared=new Map();
   if(predictive||metacognitive)for(const a of before.individuals){const m=this.#memories.get(a.id);if(m)prepared.set(a.id,(metacognitive?prepareMetacognitiveForecast:prepareNativeForecast)(m.snapshot(),a.physiology,before.tick));}
-  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic,abstractive,metacognitive,forecastTrials:metacognitive?[...this.#forecasts].filter(([observer])=>this.#memories.has(observer)).map(([observer,rows])=>({observer,rows:structuredClone(rows)})):[]});
+  const routeOwners=new Map(),materialRoutes=[];
+  if(materialNavigation)for(const [observer,books] of this.#agencies){for(const a of books.values()){const p=a.snapshot().pending,h=this.#memories.get(observer)?.snapshot(),r=h&&localRouteRequest(h,p,before.tick);if(r){requireValue(!routeOwners.has(observer));routeOwners.set(observer,a);materialRoutes.push(r);}}}
+  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic,abstractive,metacognitive,forecastTrials:metacognitive?[...this.#forecasts].filter(([observer])=>this.#memories.has(observer)).map(([observer,rows])=>({observer,rows:structuredClone(rows)})):[],materialRoutes});
   const after=publicIndividuals(observation);
   const old=new Map(before.individuals.map(a=>[a.id,a])),actions=new Map(observation.agents.map(a=>[observation.worldId+':human:'+a.id,a.action]));
   // Only an individual's own vital measurements; no audit provenance, hidden environment or other minds.
@@ -41,6 +43,7 @@ export class PerceptioSession {
    m.ingest({id:subject+':outcome',observer:a.id,subject,kind:'self-outcome:'+operation,tick:after.tick,signals:signals(a)});
    if(prepared.has(a.id)){const trial=settleNativeForecast(prepared.get(a.id),operation,a.physiology,after.tick);if(trial){const rows=this.#forecasts.get(a.id)??[];rows.push(trial);if(rows.length>this.#limit)rows.shift();this.#forecasts.set(a.id,rows);}}
   }
+  for(const r of observation.materialRoutes??[]){const agency=routeOwners.get(r.observer),p=agency?.snapshot().pending;requireValue(p&&p.subject===r.subject&&p.target===r.target&&r.tick===after.tick);if(r.status==='moved'&&after.individuals.some(a=>a.id===r.observer))agency.dispatch(p.sequence,'confirmed',after.tick);}
   this.#sync(after);if(abstractive||metacognitive)for(const a of after.individuals){const h=this.#memories.get(a.id)?.snapshot();if(h)for(const metric of ['energy','hydration','rest','satiety'])if(Number.isFinite(a.physiology[metric]))this.#learnConcept(a.id,{metric,unit:'native-vital-point'},h,true);}
   return after;
  }
@@ -134,6 +137,7 @@ export class PerceptioSession {
   return rows.filter(r=>r.mode==='witness'&&r.teacher&&r.result==='positive').map(r=>({teacher:r.teacher,vertical:a.parents.includes(r.teacher),tick:r.tick,action:structuredClone(r.action),status:known.find(k=>key(k.action)===key(r.action))?.status??'insufficient'}));
  }
  closeUnobservedMaterial(observer,objective,sequence){return this.#agency(observer,objective).closeUnobserved(sequence,this.publicView().tick);}
+ advanceSapience(){return this.stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true,materialNavigation:true});}
  advanceIntelligence(){return this.stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true});}
  materialPending(observer,objective){return this.#agency(observer,objective).snapshot().pending;}
  // Second sensory channel at the same native tick, for a selected material gesture only.

@@ -40,3 +40,25 @@ export function summarizePractice(rows){
  }
  return [...groups.values()].map(g=>({...g,teachers:[...g.teachers].sort(order),status:g.personalSuccesses>=2&&g.personalSuccesses>g.personalFailures?'practiced':'tentative'})).sort((a,b)=>b.personalSuccesses-a.personalSuccesses||order(a.operation,b.operation));
 }
+
+// Coordinates are current observer-local measurements in the NATURA physical frame.
+export function routeEvidence(history,{target,eventId},tick){
+ const r=history?.rows?.find(x=>x.id===eventId&&x.subject===target&&x.tick===tick&&x.kind==='site-position:natura-world');
+ if(!r)return null;
+ const coordinates=['x','z'].map(k=>r.signals.find(s=>s.name===k&&s.unit==='m'&&s.sigma===0&&Number.isFinite(s.value)));
+ return coordinates.every(Boolean)?{x:coordinates[0].value,z:coordinates[1].value}:null;
+}
+export function localRouteRequest(history,p,tick){
+ if(p?.kind!=='navigate'||!['proposed','confirmed'].includes(p.dispatch)||p.observer!==history?.observer)return null;
+ const r=history.rows.findLast(x=>x.tick===tick&&x.subject===p.target&&x.kind==='site-position:natura-world');
+ const request={observer:p.observer,subject:p.subject,target:p.target,eventId:r?.id};
+ return r&&routeEvidence(history,request,tick)?request:null;
+}
+// Never replace a survival excursion, manual action, inquiry or subjective motor effect.
+export function materialRoutePlan(agent,plan,route,config,physical,{blocked=false}={}){
+ if(!route||!plan||!physical||blocked||plan.action!=='explore'||plan.investigation||plan.kinesis||agent.natura?.activity!=='explore'||agent.age<18||agent.energy<62||agent.vita?.hydration<75||agent.vita?.satiety<72||agent.vita?.rest<40||agent.vita?.physiology?.hygiene<35)return plan;
+ if(![agent.energy,agent.vita?.hydration,agent.vita?.satiety,agent.vita?.rest,agent.vita?.physiology?.hygiene].every(Number.isFinite))return plan;
+ const target=physical.cellAt(config,route.position);
+ if(!Number.isSafeInteger(target)||target<0||target>=config.width*config.height)return plan;
+ return {...plan,target,site:structuredClone(route.position),materialRoute:{observer:route.observer,subject:route.subject,target:route.target}};
+}

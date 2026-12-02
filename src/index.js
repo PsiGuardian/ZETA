@@ -1,3 +1,4 @@
+import {routeEvidence,materialRoutePlan} from './sapientia.mjs';
 import {metacognitivePreference} from './metacognitio.mjs';
 import {validateForecastTrials} from './praevisio.mjs';
 import {rememberResilienceAction} from './resilientia.js';
@@ -188,15 +189,18 @@ export class ZetaEngine {
     for(const h of histories){const id=agents.get(h?.observer);if(id===undefined||rows.has(id)||!Array.isArray(h.rows)||h.rows.some(r=>!Number.isSafeInteger(r?.tick)||r.tick>s.tick))throw Error('ASSOCIATIO history');rows.set(id,associations(h,goal));}
     this._tick(null,rows);return this.summary();
   }
-  stepWithExperiments({worldId,histories,predictive=false,strategic=false,abstractive=false,metacognitive=false,forecastTrials=[]}={}){
+  stepWithExperiments({worldId,histories,predictive=false,strategic=false,abstractive=false,metacognitive=false,forecastTrials=[],materialRoutes=[]}={}){
     const s=this.state;if(s.tick>=this.config.maxTicks||typeof worldId!=='string'||!worldId||!Array.isArray(histories)||histories.length>s.agents.length)throw Error('EXPERIMENTUM step');
     const agents=new Map(s.agents.map(a=>[worldId+':human:'+a.id,a])),rows=new Map();
     for(const h of histories){const a=agents.get(h?.observer);if(!a||rows.has(a.id)||!Array.isArray(h.rows)||h.rows.some(r=>!Number.isSafeInteger(r?.tick)||r.tick>s.tick))throw Error('EXPERIMENTUM history');nativeProbe(h,a,{eligible:[],draw:0});rows.set(a.id,h);}
     if(typeof predictive!=='boolean'||typeof strategic!=='boolean'||typeof abstractive!=='boolean'||typeof metacognitive!=='boolean'||!Array.isArray(forecastTrials)||forecastTrials.length>rows.size)throw Error('METACOGNITIO mode');
     const metarows=new Map();for(const f of forecastTrials){const a=agents.get(f?.observer);if(!a||!rows.has(a.id)||metarows.has(a.id))throw Error('METACOGNITIO observer');metarows.set(a.id,validateForecastTrials(f.rows,4096,s.tick));}
-    this._tick(null,null,rows,predictive,strategic,abstractive,metacognitive?metarows:null);return this.summary();
+    if(!Array.isArray(materialRoutes)||materialRoutes.length>rows.size||materialRoutes.length&&!this.config.natura)throw Error('SAPIENTIA route port');
+    const routes=new Map(),routeResults=[];
+    for(const r of materialRoutes){const a=agents.get(r?.observer);if(!a||!rows.has(a.id)||routes.has(a.id)||typeof r.subject!=='string'||!/^agency:[1-9][0-9]*:[1-9][0-9]*$/.test(r.subject)||typeof r.target!=='string'||typeof r.eventId!=='string')throw Error('SAPIENTIA route identity');const position=routeEvidence(rows.get(a.id),r,s.tick);if(!position)throw Error('SAPIENTIA route evidence');routes.set(a.id,{observer:r.observer,subject:r.subject,target:r.target,position});}
+    this._tick(null,null,rows,predictive,strategic,abstractive,metacognitive?metarows:null,routes.size?routes:null,routeResults);return {...this.summary(),...(routes.size?{materialRoutes:routeResults}:{})};
   }
-  _tick(motor=null,associationRows=null,experimentRows=null,predictive=false,strategic=false,abstractive=false,metarows=null){
+  _tick(motor=null,associationRows=null,experimentRows=null,predictive=false,strategic=false,abstractive=false,metarows=null,materialRoutes=null,routeResults=null){
     const c=this.config,s=this.state,t=s.tick,m=s.metrics,epoch=Math.floor(t/c.period);
     if(this._epoch!==epoch){this._schedule=s.cells.map(x=>opportunity(c,epoch,x.id));this._epoch=epoch;}
     this._confluence?.begin(s);
@@ -276,7 +280,8 @@ export class ZetaEngine {
       const subjective=subjectiveFrame(a,influence,t,c,np,rand);if(subjective)a.phantasia=subjective;else delete a.phantasia;if(survival)survival=subjectiveInvestigation(a,survival,subjective,np,rand,motor?.agentId===a.id);
       if(survival&&c.echo)survival=inquisitioPlan(a,survival,echoStart.get(a.id).records,c,np,t,motor?.agentId===a.id||!!subjective&&survival.action!=='experiment');
       if(survival)survival=motorIntention(a,survival,influence,t,c,this.physicsPort?.kinesis,np,rand,{manual:motor?.agentId===a.id,care:!!carePeer(a,peers)});
-      return {a,culturalTrial:!subjective&&!survival?.investigation&&(!np||!survival||['explore','rest','rest-shade','eat','drink','eat-reserve','forage'].includes(a.natura.activity))&&(!np||a.vita.hydration>=75&&a.vita.satiety>=72&&a.energy>=62&&a.vita.rest>=28)?culturalTrial:null,investigation:survival?.investigation??false,causa:survival?.causa??null,kinesis:survival?.kinesis??null,action:survival?.action??ACTIONS[chosen],peer,target:survival?.target??target,site:survival?.site??null,reserve:survival?.reserve??false,observed:survival?.kinesis?undefined:observed,candidate,accessible,learn:transferable[Math.floor(rand(35)*transferable.length)],...(this._lingua?{topic:peer?.knowledge[Math.floor(uniform(c.seed,1314,t,a.id)*peer.knowledge.length)]}:{}),success:rand(36),priority:rand(37)};
+      if(survival&&materialRoutes?.has(a.id))survival=materialRoutePlan(a,survival,materialRoutes.get(a.id),c,np,{blocked:!!subjective||!!influence||!!this._evolution?.active.has(a.id)||motor?.agentId===a.id});
+      return {a,materialRoute:survival?.materialRoute??null,culturalTrial:!subjective&&!survival?.investigation&&(!np||!survival||['explore','rest','rest-shade','eat','drink','eat-reserve','forage'].includes(a.natura.activity))&&(!np||a.vita.hydration>=75&&a.vita.satiety>=72&&a.energy>=62&&a.vita.rest>=28)?culturalTrial:null,investigation:survival?.investigation??false,causa:survival?.causa??null,kinesis:survival?.kinesis??null,action:survival?.action??ACTIONS[chosen],peer,target:survival?.target??target,site:survival?.site??null,reserve:survival?.reserve??false,observed:survival?.kinesis?undefined:observed,candidate,accessible,learn:transferable[Math.floor(rand(35)*transferable.length)],...(this._lingua?{topic:peer?.knowledge[Math.floor(uniform(c.seed,1314,t,a.id)*peer.knowledge.length)]}:{}),success:rand(36),priority:rand(37)};
     }).sort((a,b)=>a.priority-b.priority||a.a.id-b.a.id);
     const newborn=[];let dead=0;const events=this._entropy?[]:null;const emit=(type,extra={})=>{if(events)events.push({type,...extra});};
     for(const p of plans){
@@ -286,7 +291,7 @@ export class ZetaEngine {
       echoPerformed?.add(a.id);
       const actionBefore=vp?vp.micro(a.energy):0;let foodIntake=0;switch(p.action){
         case 'forage':{const skill=p.accessible.some(k=>(k&3)===3)?1.15:1;let food=Math.min(np?Infinity:cell.food,1.9,c.biology?Math.max((100-a.energy)/(4.2*skill),(100-a.vita.satiety)/10):(100-a.energy)/(4.2*skill));if(np){const reserve=requirePortableFood(this.physicsPort);if(p.reserve){food=reserve.eat(s.metabolism,a.id,Math.floor(food*mp.gramsPerUnit))/mp.gramsPerUnit;}else {food=gatedUptake(a,p.site,s,c,np,'food',id=>consumeMetabolism(s,mp,id,'food',food));if(food>0&&a.age>=18&&a.vita.satiety>=55){reserve.collect(s.metabolism,c,a.id,a.natura.position,p.site.id,150);syncMetabolicCell(s,a.cell,mp);}}}else if(mp)food=consumeMetabolism(s,mp,cell.id,'food',food);else cell.food-=food;foodIntake=food;const preFood=a.energy;a.energy+=food*4.2*skill;if(vp){a.energy=clamp(a.energy,0,100);recordFood(a,preFood,vp,flow);}break;}
-        case 'explore':if(p.observed!==undefined&&addKnowledge(a,p.observed)){m.observations++;emit('observations');}if(np){if(p.kinesis){a.natura.position={...p.kinesis.to};a.cell=np.cellAt(c,a.natura.position);if(!a.natura.visited.includes(a.cell))a.natura.visited.push(a.cell);if(a.cell!==oldCell)m.migrations++;a.energy-=.25;}else if(humanMove(a,p,c,np,motor?.agentId===a.id?motor:null))m.migrations++;}else{a.cell=p.target;m.migrations++;}a.energy-=.5;break;
+        case 'explore':if(p.observed!==undefined&&addKnowledge(a,p.observed)){m.observations++;emit('observations');}if(np){if(p.kinesis){a.natura.position={...p.kinesis.to};a.cell=np.cellAt(c,a.natura.position);if(!a.natura.visited.includes(a.cell))a.natura.visited.push(a.cell);if(a.cell!==oldCell)m.migrations++;a.energy-=.25;}else {const origin=p.materialRoute?{...a.natura.position}:null;if(humanMove(a,p,c,np,motor?.agentId===a.id?motor:null))m.migrations++;if(origin&&routeResults){const position={...a.natura.position},distanceM=np.distance(origin,position);routeResults.push({...p.materialRoute,tick:t+1,from:origin,to:position,distanceM,status:distanceM>1e-8?'moved':'blocked'});}}}else{a.cell=p.target;m.migrations++;}a.energy-=.5;break;
         case 'experiment':{
           if(this._matter){const result=this._matter.experiment(a,cell.id,t,this._logos);if(result&&this._logos)this._logos.observe(a.id,result);}
           a.energy-=.7;const k=p.candidate,complexity=popcount(k);

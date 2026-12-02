@@ -53,3 +53,6 @@ Recette pierres/boue : premiers essais contrôlés dès que les ports matériels
 
 ### État de publication PRAEVISIO
 1.22.0 publié : [commit 4e024ad](https://github.com/PsiGuardian/ZETA/commit/4e024add4d385a668212d557399a27bbb1b0d11a), [CI native 179/179](https://github.com/PsiGuardian/ZETA/actions/runs/46843224749), [rapport et limites](docs/PRAEVISIO-candidate.md). Prédictions individuelles, journal avant-action et évaluation en ligne vérifiés. Prochain jalon autonome : 1.23.0 STRATEGIA. La planification multi-opérations, les transformations matérielles inédites et la calibration sur des environnements indépendants restent ouvertes.
+
+### État de publication STRATEGIA
+1.23.0 publié : [commit 8e40af6](https://github.com/PsiGuardian/ZETA/commit/8e40af662a11eb7d97066f9d7c2babaad7a0ddfc), [CI 188/188](https://github.com/PsiGuardian/ZETA/actions/runs/46845493724), [rapport](docs/STRATEGIA-candidate.md). Prochain jalon autonome : 1.24.0 ABSTRACTIO. Les plans matériels, objectifs à long terme et coordination sociale doivent encore être raccordés aux comportements natifs.

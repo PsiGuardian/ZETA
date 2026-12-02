@@ -98,3 +98,6 @@ export function compareImitation(a,tick,modelId,realizationId){
  });
  return {model:modelId,realization:realizationId,steps,variantObserved:steps.some(s=>s.distinguishable),interpretation:'observed comparison, not proof of imitation, causal benefit or transmissibility'};
 }
+
+// Complete sequences actually observed by this individual, including self.
+export function observedSequences(a,tick){return sequences(a,tick).filter(g=>g.steps.length===g.length).map(g=>copy(g));}

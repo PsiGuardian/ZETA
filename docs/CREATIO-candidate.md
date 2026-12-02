@@ -1,0 +1,8 @@
+# CREATIO A — ZETA 1.28.0 candidate
+
+CRE-01: PRAEFERENTIA A CI 331/331, run 46984781714.
+CRE-02..06: complete observer-local IMITATIO sequences (self or witnessed), from strictly earlier barriers. Use at most 32 source motifs, up to 16 steps and 128 candidates, open modality labels. Interleave, concatenate, repeat or reverse order, with exact symbolic repeated-subsequence tree representation. A candidate is rejected if its exact subject and flattened descriptor sequence was already observed. Novelty is local and syntactic, not global originality or proof of a new practice. Same current target for each step, exact operation/parameter/unit matching, ambiguous affordances excluded, observed centers projected to local intervals. No proof of joint feasibility, concurrent execution, raw sound/motion synthesis or material fabrication.
+CRE-07 partial: optional ranking by observed personal PRAEFERENTIA disposition for exact constituent sequence on same target; no inherited preference for composite, no inferred artistic reward. Curiosity, supplied draw and native vital/control/busy constraints gate explicit selection.
+CRE-08: optional private archive of selected hypotheses, one per tick, no exact duplicate; retain contemporaneous affordances and evidence references; deterministic validation from historical IMITATIO observations on restore. No claim of realized creation. Archive removed with observer death, no inheritance or automatic disclosure. No segmentation.
+CRE-09 open: no authenticated HYDROS or MORPHOS admission; trusted sensory affordances only. No execution authorization, no changes to other frameworks.
+CRE-10 four tests including native session/checkpoint recipe, CI pending. No version bump.

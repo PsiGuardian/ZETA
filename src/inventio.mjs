@@ -9,7 +9,7 @@ const copy=structuredClone;
 function action(a){check(id(a?.operation)&&id(a.from)&&id(a.to)&&a.from!==a.to&&nat(a.amount)&&a.amount>0&&id(a.unit));return {operation:a.operation,from:a.from,to:a.to,amount:a.amount,unit:a.unit};}
 const key=a=>JSON.stringify(action(a));
 function goal(g){check(id(g?.metric)&&id(g.unit)&&[1,-1].includes(g.direction??1)&&Number.isFinite(g.minimum??0)&&(g.minimum??0)>=0);return {metric:g.metric,unit:g.unit,direction:g.direction??1,minimum:g.minimum??0};}
-function episode(r){check(id(r?.actionId)&&id(r.outcomeId)&&r.actionId!==r.outcomeId&&id(r.subject)&&nat(r.tick)&&['self','witness'].includes(r.mode)&&['positive','negative','ambiguous'].includes(r.result)&&Number.isFinite(r.delta));return {action:action(r.action),actionId:r.actionId,outcomeId:r.outcomeId,subject:r.subject,tick:r.tick,mode:r.mode,result:r.result,delta:r.delta};}
+function episode(r){check(id(r?.actionId)&&id(r.outcomeId)&&r.actionId!==r.outcomeId&&id(r.subject)&&nat(r.tick)&&['self','witness'].includes(r.mode)&&['positive','negative','ambiguous'].includes(r.result)&&Number.isFinite(r.delta));check(r.teacher===undefined||r.mode==='witness'&&typeof r.teacher==='string'&&r.teacher.length<=256&&/:human:[1-9][0-9]*$/.test(r.teacher));return {action:action(r.action),actionId:r.actionId,outcomeId:r.outcomeId,subject:r.subject,tick:r.tick,mode:r.mode,result:r.result,delta:r.delta,...(r.teacher===undefined?{}:{teacher:r.teacher})};}
 export class InventionLab{
  #observer;#goal;#limit;#rows=new Map();
  constructor(observer,objective,{limit=128}={}){check(typeof observer==='string'&&observer.length>0&&observer.length<=256&&nat(limit)&&limit>0&&limit<=4096);this.#observer=observer;this.#goal=goal(objective);this.#limit=limit;}
@@ -22,7 +22,10 @@ export class InventionLab{
   check(e);
   const before=h.rows.find(r=>r.id===e.actionId),amount=before.signals.find(s=>s.name==='amount'&&s.unit===a.unit);
   check(amount&&amount.sigma===0&&amount.value===a.amount);
-  const r=episode({...e,tick:e.outcomeTick,action:a}),old=this.#rows.get(r.outcomeId);
+  const after=h.rows.find(r=>r.id===e.outcomeId),speaker=r=>r.signals.find(s=>s.name==='performer-id'&&s.unit==='native-id');
+  const x=speaker(before),y=speaker(after);let teacher;
+  if(e.mode==='witness'&&(x||y)){check(x&&y&&x.sigma===0&&y.sigma===0&&nat(x.value)&&x.value>0&&x.value===y.value);const prefix=this.#observer.match(/^(.*):human:[1-9][0-9]*$/)?.[1];check(prefix);teacher=prefix+':human:'+x.value;check(teacher!==this.#observer);}
+  const r=episode({...e,tick:e.outcomeTick,action:a,...(teacher?{teacher}:{})}),old=this.#rows.get(r.outcomeId);
   if(old){check(JSON.stringify(old)===JSON.stringify(r));return false;}
   check(!this.#rows.size||r.tick>=[...this.#rows.values()].at(-1).tick);
   this.#rows.set(r.outcomeId,r);if(this.#rows.size>this.#limit)this.#rows.delete(this.#rows.keys().next().value);return true;
@@ -62,5 +65,5 @@ export class InventionLab{
  // A social offer is a hypothesis; recipient must independently observe and test it.
  offer(actionValue){const g=this.knowledge().find(r=>key(r.action)===key(actionValue));return g?.status==='repeated-benefit'?{action:copy(g.action),status:'demonstration-proposal'}:null;}
  snapshot(){return copy({version:1,observer:this.#observer,objective:this.#goal,limit:this.#limit,rows:[...this.#rows.values()]});}
- static restore(s){check(s?.version===1&&Array.isArray(s.rows));const l=new InventionLab(s.observer,s.objective,{limit:s.limit});check(s.rows.length<=s.limit);let tick=-1;for(const raw of s.rows){const r=episode(raw);check(r.tick>=tick&&!l.#rows.has(r.outcomeId));tick=r.tick;l.#rows.set(r.outcomeId,r);}return l;}
+ static restore(s){check(s?.version===1&&Array.isArray(s.rows));const l=new InventionLab(s.observer,s.objective,{limit:s.limit});check(s.rows.length<=s.limit);let tick=-1;for(const raw of s.rows){const r=episode(raw);check(r.tick>=tick&&!l.#rows.has(r.outcomeId)&&(!r.teacher||r.teacher!==s.observer&&r.teacher.startsWith(s.observer.replace(/:human:[1-9][0-9]*$/,':human:'))));tick=r.tick;l.#rows.set(r.outcomeId,r);}return l;}
 }

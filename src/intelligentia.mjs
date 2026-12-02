@@ -75,6 +75,12 @@ export class MaterialAgency{
   const p=this.#pending;check(p&&sequence===p.sequence&&nat(tick)&&tick>=this.#tick&&['confirmed','refused','uncertain'].includes(status));check(p.dispatch!=='confirmed'||status==='confirmed');
   this.#tick=tick;if(status==='refused'){this.#abandon(tick);return {status:'replan'};}p.dispatch=status;return {status:'pending',intent:copy(p)};
  }
+ // A confirmed effect with no observable result can be closed without inventing evidence.
+ // An uncertain or merely proposed transaction may not be cleared by a timeout.
+ closeUnobserved(sequence,tick){
+  const p=this.#pending;check(p&&p.sequence===sequence&&p.dispatch==='confirmed'&&nat(tick)&&tick>=this.#tick&&tick-p.tick>32);
+  this.#tick=tick;this.#abandon(tick);return {status:'unobserved',learned:false};
+ }
  // Only a matching admitted self-observation can settle a material step. Receipts cannot advance it.
  evidence(history,binding,tick){
   const p=this.#pending;check(p?.kind==='material'&&p.dispatch==='confirmed'&&nat(tick)&&tick>=this.#tick&&history?.observer===this.#observer&&key(binding?.action)===key(p.action));

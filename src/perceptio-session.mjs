@@ -1,3 +1,4 @@
+import {chooseAgenda,summarizePractice,agendaCandidates} from './sapientia.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {InventionLab} from './inventio.mjs';
@@ -110,6 +111,29 @@ export class PerceptioSession {
   }
   return {tick:view.tick,decisions:results};
  }
+ // A long-term agenda retains its selected plan across changing local opportunities.
+ // Native policy remains the owner of vital actions; material targets are chosen by ZETA.
+ sapientRound(readLocal){
+  requireValue(typeof readLocal==='function');this.capture();const view=this.publicView(),frames=new Map();
+  for(const a of view.individuals){
+   const f=readLocal({observer:a.id,tick:view.tick});if(f===null)continue;
+   const candidates=agendaCandidates(a.id,f);
+   for(const c of candidates)for(const binding of c.frame.demonstrations??[])this.learnDemonstration(a.id,c.frame.objective,binding);
+   const books=this.#agencies.get(a.id)??new Map(),active=[...books].find(([,v])=>v.snapshot().plan!==null)?.[0]??null;
+   const selected=chooseAgenda(a.id,f,{activeKey:active,knownKeys:[...books.keys()]});frames.set(a.id,selected);
+  }
+  const round=this.intelligentRound(({observer})=>{const f=frames.get(observer);return f?.frame?{...f.frame,demonstrations:[]}:null;});
+  const decisions=new Map(round.decisions.map(d=>[d.observer,d]));
+  return {tick:view.tick,decisions:[...frames].map(([observer,a])=>({...decisions.get(observer)??{observer,status:a.status},agenda:a.status,objective:a.frame?.objective??null}))};
+ }
+ // Reports describe only this individual's own practice and identified witnesses.
+ materialPractice(observer){this.#sync(this.publicView());const books=this.#inventions.get(observer);return summarizePractice(books?[...books.values()].flatMap(b=>b.snapshot().rows):[]);}
+ materialTradition(observer,objective){
+  const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),book=this.#invention(observer,objective);if(!a||!book)return [];
+  const rows=book.snapshot().rows,known=book.knowledge(),key=x=>JSON.stringify(x);
+  return rows.filter(r=>r.mode==='witness'&&r.teacher&&r.result==='positive').map(r=>({teacher:r.teacher,vertical:a.parents.includes(r.teacher),tick:r.tick,action:structuredClone(r.action),status:known.find(k=>key(k.action)===key(r.action))?.status??'insufficient'}));
+ }
+ closeUnobservedMaterial(observer,objective,sequence){return this.#agency(observer,objective).closeUnobserved(sequence,this.publicView().tick);}
  advanceIntelligence(){return this.stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true});}
  materialPending(observer,objective){return this.#agency(observer,objective).snapshot().pending;}
  // Second sensory channel at the same native tick, for a selected material gesture only.

@@ -41,3 +41,29 @@ export function metabolicIntent(view,{reserveFloorUJ=0}={}){
  if(view.workRemainingUJ<reserveFloorUJ)intentions.push({...base,kind:'seek-energy',reserveDeficitUJ:reserveFloorUJ-view.workRemainingUJ});
  return {status:'observed',intentions};
 }
+
+// Each accepted packet is one physical barrier. Repeated receipts never
+// produce a second cognitive accounting entry, including after restoration.
+export function receiveMetabolicFeedback(previous,feedback,{scope,tick,revision,previousRevision,bindings}){
+ check(id(scope)&&nat(tick)&&nat(revision)&&Number.isSafeInteger(previousRevision)&&previousRevision>=-1&&revision>previousRevision&&feedback?.version===1&&Array.isArray(feedback.observations)&&Array.isArray(feedback.intakes)&&feedback.intakes.length<=64);
+ if(previous!==null){check(previous.version===1&&previous.scope===scope&&previous.tick===tick-1&&previous.revision===previousRevision&&Array.isArray(previous.receiptIds));}
+ const bound=index(bindings,'organismId'),seen=new Set(previous?.receiptIds??[]);check(seen.size===(previous?.receiptIds.length??0)&&seen.size<=4096);
+ const observations=[],intents=[],received=[];
+ for(const raw of index(feedback.observations,'organismId').values()){
+  const b=bound.get(raw.organismId);check(b&&b.actorId===raw.actorId&&raw.scope===scope&&raw.tick===tick&&raw.revision===revision);
+  const v=observeMetabolica(raw);check(raw.metabolism.segments.some(s=>s.bodyId===b.bodyId));
+  observations.push(v);
+  // No invented reserve threshold: only regional native minima and an
+  // explicitly provided host-calibrated reserve floor.
+  intents.push(...metabolicIntent(v,{reserveFloorUJ:raw.reserveFloorUJ??0}).intentions);
+ }
+ const observed=index(observations,'organismId'),revisions=new Set();
+ for(const r of feedback.intakes){
+  const v=observed.get(r?.organismId);
+  check(v&&r.version===1&&r.scope===scope&&r.tick===tick&&r.actorId===v.actorId&&id(r.nativeReceiptId)&&!seen.has(r.nativeReceiptId)&&nat(r.fromRevision)&&r.fromRevision>=previousRevision&&r.revision===r.fromRevision+1&&r.revision<=revision&&!revisions.has(r.revision)&&id(r.from)&&id(r.to)&&r.from!==r.to&&['solid','liquid'].includes(r.phase)&&nat(r.grams)&&r.grams>0&&nat(r.handlingWorkUJ)&&nat(r.workCreditedUJ)&&r.biologicalCreditAuthorized===false&&v.totals.some(s=>key(s.ref)===key(r.constituent)));
+  const e=r.energyConversion;check(e===null?r.workCreditedUJ===0:e&&e.sourceBodyId===r.from&&e.consumedG===r.grams&&nat(e.potentialDebitedUJ)&&nat(e.unrecoveredUJ)&&nat(e.remainingPotentialUJ)&&e.workCreditedUJ===r.workCreditedUJ&&e.potentialDebitedUJ===e.workCreditedUJ+e.unrecoveredUJ);
+  seen.add(r.nativeReceiptId);revisions.add(r.revision);received.push(copy(r));
+ }
+ check(seen.size<=4096);
+ return {version:1,scope,tick,revision,observations:observations.sort((a,b)=>sort(a.organismId,b.organismId)),intentions:intents.sort((a,b)=>sort(a.organismId,b.organismId)||sort(a.kind,b.kind)),intakes:received.sort((a,b)=>a.revision-b.revision),receiptIds:[...seen].sort(sort)};
+}

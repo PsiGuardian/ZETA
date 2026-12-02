@@ -1,3 +1,4 @@
+import {receiveMetabolicFeedback} from './metabolica.mjs';
 // ZC external authority candidate: consume confirmed native poses once, emit intentions only.
 const check=b=>{if(!b)throw RangeError('AUCTORITAS invalid external locomotion boundary');};
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
@@ -47,7 +48,9 @@ export function prepareAuthority(s,c,physics,worldId,batch){
   outcomes.push({organismId,actorId:r.actorId,bodyId:r.bodyId,tick:s.tick,revision:batch.revision,from,position,distanceM:previous?distanceM:null,command:copy(command),status:previous?'observed':'initial-binding'});
  }
  check(bindings.length<=100000);
- return {changes,ledger:{version:1,worldId,scope:batch.scope,revision:batch.revision,previousRevision:old.revision,tick:s.tick,bindings:bindings.sort((a,b)=>order(a.organismId,b.organismId)),intents:[],outcomes:outcomes.sort((a,b)=>order(a.organismId,b.organismId))}};
+ const metabolic=batch.metabolicFeedback===undefined?null:receiveMetabolicFeedback(old.metabolic??null,batch.metabolicFeedback,{scope:batch.scope,tick:s.tick,revision:batch.revision,previousRevision:old.revision,bindings:outcomes});
+ check((old.metabolic===undefined||metabolic!==null)&&(!metabolic||c.subsistenceAuthority==='external-acquisition-v1'));
+ return {changes,ledger:{version:1,worldId,scope:batch.scope,revision:batch.revision,previousRevision:old.revision,tick:s.tick,bindings:bindings.sort((a,b)=>order(a.organismId,b.organismId)),intents:[],outcomes:outcomes.sort((a,b)=>order(a.organismId,b.organismId)),...(metabolic?{metabolic}: {})}};
 }
 export function applyAuthority(s,prepared){
  for(const {a,position,cell,kind} of prepared.changes){if(kind==='human'&&a.cell!==cell)s.metrics.migrations++;a.natura.position=position;a.cell=cell;a.natura.lastReceipt=null;delete a.natura.kinesis;if(!a.natura.visited.includes(cell))a.natura.visited.push(cell);}
@@ -71,4 +74,8 @@ export function assertAuthority(s,c){
   const a=live.get(r.organismId);if(a)check(distance(a.a.natura.position,r.position)<=1e-8);
   received.add(r.organismId);}
  for(const id of live.keys())if(byId.has(id))check(received.has(id));
+ if(x.metabolic!==undefined){const m=x.metabolic;check(c.subsistenceAuthority==='external-acquisition-v1'&&m.version===1&&m.scope===x.scope&&m.tick===x.tick&&m.revision===x.revision&&Array.isArray(m.receiptIds)&&m.receiptIds.length<=4096&&new Set(m.receiptIds).size===m.receiptIds.length&&m.receiptIds.every(token)&&Array.isArray(m.observations)&&Array.isArray(m.intentions)&&Array.isArray(m.intakes));
+  for(const v of m.observations)check(byId.get(v.organismId)?.actorId===v.actorId&&v.scope===x.scope&&v.tick===x.tick&&v.revision===x.revision);
+  for(const r of m.intakes)check(m.receiptIds.includes(r.nativeReceiptId)&&r.biologicalCreditAuthorized===false&&r.revision<=x.revision&&r.fromRevision>=x.previousRevision);
+ }
 }

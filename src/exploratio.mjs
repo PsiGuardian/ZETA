@@ -15,9 +15,9 @@ const key=c=>JSON.stringify([c.subject,c.steps]);
 // and target. This is a local observation, not an admission or execution permit.
 export function explorationAffordanceEvent({id,observer,subject,tick,operation,parameter,unit,min,nominal,max}){
  check(token(id)&&typeof observer==='string'&&observer.length>0&&observer.length<=256&&token(subject)&&nat(tick)&&token(operation)&&token(parameter)&&token(unit)&&[min,nominal,max].every(Number.isFinite)&&min<=nominal&&nominal<=max&&Number.isFinite(max-min));
- return {id,observer,subject,tick,kind:'affordance:'+operation,signals:[sig('available','boolean',1),sig('parameter:'+parameter,'label',1),sig('minimum',unit,min),sig('nominal',unit,nominal),sig('maximum',unit,max)]};
+ return {id,observer,subject,kind:'affordance:'+operation,tick,signals:[sig('available','boolean',1),sig('parameter:'+parameter,'label',1),sig('minimum',unit,min),sig('nominal',unit,nominal),sig('maximum',unit,max)]};
 }
-function parameterEvidence(r){
+export function parameterEvidence(r){
  if(!r?.kind?.startsWith('affordance:')||!Array.isArray(r.signals)||!r.signals.some(s=>s.name.startsWith('parameter:')))return null;
  const names=r.signals.filter(s=>s.name.startsWith('parameter:'));check(names.length===1);
  const unit=r.signals.find(s=>s.name==='nominal')?.unit;

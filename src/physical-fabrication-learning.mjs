@@ -6,7 +6,7 @@ const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
 const fields=(x,k)=>check(x&&Object.keys(x).sort().join(',')===k.slice().sort().join(','));
 const kinds=['materialize-solid-stock','funded-constrain','cut-solid-body','funded-attach-joint','release-constraint'];
 export function validatePhysicalFabrication(x){
- fields(x,['contract','id','observer','scope','transactionTick','provenance','sourceProvenance','baseRevision','finalRevision','status','workUJ','reason','operations','resources','changes']);
+ fields(x,['contract','id','observer','scope','transactionTick','provenance','sourceProvenance','baseRevision','finalRevision','status','workUJ','reason','operations','resources','changes',...(x?.instrument!==undefined?['instrument']:[])]);
  check(x.contract==='FABRICATIO-physical-observation-v1'&&id(x.id)&&actor(x.observer)&&id(x.scope)&&nat(x.transactionTick)&&digest(x.provenance)&&(x.sourceProvenance===null||digest(x.sourceProvenance))&&nat(x.baseRevision)&&nat(x.finalRevision)&&nat(x.workUJ));
  check(Array.isArray(x.operations)&&x.operations.length>=1&&x.operations.length<=32&&x.operations.every(k=>kinds.includes(k))&&Array.isArray(x.resources)&&x.resources.length>=1&&x.resources.length<=128);
  for(const r of x.resources){fields(r,['slotId','massG']);check(id(r.slotId)&&nat(r.massG)&&r.massG>0);}check(new Set(x.resources.map(r=>r.slotId)).size===x.resources.length);
@@ -14,6 +14,18 @@ export function validatePhysicalFabrication(x){
  for(const r of x.changes){fields(r,['slotId','beforeMassG','afterMassG']);check(id(r.slotId)&&[r.beforeMassG,r.afterMassG].every(v=>v===null||nat(v))&&(r.beforeMassG!==null||r.afterMassG!==null));}
  if(x.status==='committed')check(x.reason===null&&x.finalRevision===x.baseRevision+x.operations.length&&x.changes.reduce((s,r)=>s+BigInt(r.afterMassG??0)-BigInt(r.beforeMassG??0),0n)===0n);
  else check(x.status==='refused'&&typeof x.reason==='string'&&x.reason.length>0&&x.reason.length<=4096&&x.finalRevision===x.baseRevision&&x.workUJ===0&&x.changes.length===0);
+ if(x.instrument!==undefined){
+  const i=x.instrument;fields(i,['hypothesisDigest','sourceEvidence','accessEvidence','leaseId','instrumentBodyId','targetBodyId','newBodyId','constitutive','fragments']);
+  check(digest(i.hypothesisDigest)&&id(i.leaseId)&&typeof i.sourceEvidence==='string'&&i.sourceEvidence.length>0&&i.sourceEvidence.length<=256&&Array.isArray(i.accessEvidence)&&i.accessEvidence.length===2&&i.accessEvidence.every(s=>typeof s==='string'&&s.length>0&&s.length<=256)&&[i.instrumentBodyId,i.targetBodyId,i.newBodyId].every(id)&&new Set([i.instrumentBodyId,i.targetBodyId,i.newBodyId]).size===3);
+  check(eq(x.operations,['funded-constrain','cut-solid-body','release-constraint'])&&x.resources.length===2&&[i.instrumentBodyId,i.targetBodyId].every(id=>x.resources.some(r=>r.slotId===id))&&Array.isArray(i.fragments));
+  if(x.status==='committed'){
+   check(i.constitutive?.admissible===true&&i.fragments.length===2);
+   for(const f of i.fragments){fields(f,['bodyId','massKg']);check(id(f.bodyId)&&Number.isFinite(f.massKg)&&f.massKg>0);}
+   check(new Set(i.fragments.map(f=>f.bodyId)).size===2&&[i.targetBodyId,i.newBodyId].every(id=>i.fragments.some(f=>f.bodyId===id)));
+   check(Math.abs(i.fragments.reduce((n,f)=>n+f.massKg*1000,0)-x.resources.find(r=>r.slotId===i.targetBodyId).massG)<=1e-6);
+   for(const f of i.fragments)check(x.changes.some(c=>c.slotId===f.bodyId&&Math.abs(c.afterMassG-f.massKg*1000)<=1e-6));
+  }else check(i.constitutive===null&&i.fragments.length===0);
+ }
  return true;
 }
 export function assertPhysicalFabrication(a,observer,tick){

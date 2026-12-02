@@ -62,3 +62,6 @@ Recette pierres/boue : premiers essais contrôlés dès que les ports matériels
 
 ### État de publication METACOGNITIO
 1.25.0 publié : [commit f071fe0](https://github.com/PsiGuardian/ZETA/commit/f071fe031aea6efdd34329fde415c2929eec84ad), [CI native 200/200](https://github.com/PsiGuardian/ZETA/actions/runs/46849760468), [rapport et limites](docs/METACOGNITIO-candidate.md). Prochain jalon autonome : 1.26.0 INVENTIO. Les modèles matériels et sociaux complexes restent ouverts ; aucun changement AETAS ni activation de la boucle dans ARKHÉ.
+
+### État de publication INVENTIO
+1.26.0 publié : [commit 60b1eb7](https://github.com/PsiGuardian/ZETA/commit/60b1eb79a7bf09a382782e07d857b030ad4b07fb), [CI 204/204](https://github.com/PsiGuardian/ZETA/actions/runs/46852156217), [rapport et limites](docs/INVENTIO-candidate.md). [FABER natif](https://github.com/PsiGuardian/COUPLING/actions/runs/46852598907) valide la variation de destination, la mesure des résultats et la persistance coordonnée. Prochain jalon autonome : 1.27.0 INTELLIGENTIA, raccordement cognitif, matériel et social. Les essais multi-étapes, les objectifs matériels spontanés, la construction et la transmission effective restent ouverts.

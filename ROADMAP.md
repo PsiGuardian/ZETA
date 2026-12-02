@@ -59,3 +59,6 @@ Recette pierres/boue : premiers essais contrôlés dès que les ports matériels
 
 ### État de publication ABSTRACTIO
 1.24.0 publié : [commit 7b296f0](https://github.com/PsiGuardian/ZETA/commit/7b296f0d56bcb31592568ee46cec38a40764f921), [CI native 194/194](https://github.com/PsiGuardian/ZETA/actions/runs/46847543892), [rapport et limites](docs/ABSTRACTIO-candidate.md). Prochain jalon autonome : 1.25.0 METACOGNITIO. Aucun changement AETAS ni activation de la nouvelle boucle dans ARKHÉ.
+
+### État de publication METACOGNITIO
+1.25.0 publié : [commit f071fe0](https://github.com/PsiGuardian/ZETA/commit/f071fe031aea6efdd34329fde415c2929eec84ad), [CI native 200/200](https://github.com/PsiGuardian/ZETA/actions/runs/46849760468), [rapport et limites](docs/METACOGNITIO-candidate.md). Prochain jalon autonome : 1.26.0 INVENTIO. Les modèles matériels et sociaux complexes restent ouverts ; aucun changement AETAS ni activation de la boucle dans ARKHÉ.

@@ -14,6 +14,8 @@ import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
+import {updateMultiplex,hybridPreferences} from './traditio-multiplex.mjs';
+import {functionalHypotheses} from './functionalitas.mjs';
 import {openCultura,assertCultura,culturaRealizations} from './cultura-activitas.mjs';
 import {learnInstrumentExperience,assertInstrumentLearning,instrumentFunctionReport} from './instrument-learning.mjs';
 import {manufactureCandidates,chooseManufacture} from './manufactura.mjs';
@@ -203,6 +205,10 @@ export class PerceptioSession {
  manufactureCandidates(observer,options){const c=this.#intentioContext(observer),a=this.#instrumentLearning.get(observer);return a?manufactureCandidates(a,c.h,c.tick,options):[];}
  manufactureProposal(observer,options){const c=this.#intentioContext(observer),a=this.#instrumentLearning.get(observer);return a?chooseManufacture(a,c.h,c.tick,c.physiology,{...options,...c.policy}):null;}
  openCultura(observer,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);if(!a)return null;const n=openCultura(this.#cultura.get(observer)??null,a,c.h,c.tick,c.physiology,{...options,...c.policy});if(n.creation)this.#cultura.set(observer,n.archive);return n.creation;}
+ functionalHypotheses(observer,configurations,options){const c=this.#intentioContext(observer),a=this.#instrumentLearning.get(observer)??{version:1,observer,rows:[]};return functionalHypotheses(a,c.h,c.tick,configurations,options);}
+ hybridPreferences(observer){const c=this.#intentioContext(observer),a=this.#cultura.get(observer);return a?hybridPreferences(a,this.#imitation.get(observer),this.#exploration.get(observer)??null,c.tick):[];}
+ // Host-only. The historical archive is not an input to agent cognition.
+ multiplexHistory(previous,history,links=[]){this.capture();requireValue(history.tick===this.publicView().tick);return updateMultiplex(previous,history,links.map(l=>({imitation:this.#imitation.get(l.observer),cultura:this.#cultura.get(l.observer),creationId:l.creationId,sequence:l.sequence})));}
  culturaRealizations(observer){const c=this.#intentioContext(observer),a=this.#cultura.get(observer);return a?culturaRealizations(a,this.#imitation.get(observer),c.tick):[];}
  confluenceCandidates(observer,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);return a?confluenceCandidates(a,c.h,c.tick,options):[];}
  confluenceProposal(observer,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);return a?chooseConfluence(a,c.h,c.tick,c.physiology,{...options,...c.policy}):null;}

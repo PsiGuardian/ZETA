@@ -56,7 +56,7 @@ function pending(p,observer,slot,seq,tick,current,index){
  return {observer,sequence:seq,tick:p.tick,kind:p.kind,dispatch:p.dispatch,subject:p.subject,index,target:p.target,action:p.action===null?null:action(p.action)};
 }
 export class MaterialAgency{
- #observer;#goal;#slot;#plan=null;#index=0;#pending=null;#sequence=0;#tick=-1;#lastProposal=-1;#blocked=new Map();
+ #observer;#goal;#slot;#plan=null;#index=0;#pending=null;#sequence=0;#tick=-1;#lastProposal=-1;#blocked=new Map();#lastContributionTick=-1;
  constructor(observer,goal,slot=1){check(typeof observer==='string'&&observer.length>0&&observer.length<=256&&nat(slot)&&slot>=1&&slot<=16);this.#observer=observer;this.#goal=objective(goal);this.#slot=slot;}
  #abandon(tick){const a=this.#plan?.steps[this.#index];if(a){this.#blocked.set(key(a),Math.min(Number.MAX_SAFE_INTEGER,tick+8));if(this.#blocked.size>128)this.#blocked.delete(this.#blocked.keys().next().value);}this.#plan=null;this.#index=0;this.#pending=null;}
  decide({tick,physiology,context:raw,proposals,knowledge,explore=true}){
@@ -76,6 +76,20 @@ export class MaterialAgency{
   check(nat(this.#sequence+1));this.#sequence++;this.#lastProposal=tick;
   this.#pending={observer:this.#observer,sequence:this.#sequence,tick,kind:target?'navigate':'material',dispatch:'proposed',subject:'agency:'+this.#slot+':'+this.#sequence,index:this.#index,target,action:target?null:copy(a)};
   return {status:'proposed',goal:{...this.#goal,target:this.#plan.steps.at(-1).to},intent:copy(this.#pending),plan:copy(this.#plan)};
+ }
+ // A one-shot exact ACTIO contribution uses the same durable pending/settlement path.
+ // No substitution, no speculative probe, and no retry under the same offer after a material proposal.
+ decideContribution({tick,offerTick,offerId,physiology,context:raw,contribution}){
+  check(nat(offerTick)&&offerTick<=tick&&id(offerId));const a=action(contribution),c=context(raw);
+  if(this.#plan){const p=this.#plan;if(p.origin!=='actio'||p.evidence[0]!==offerId||p.steps.length!==1||key(p.steps[0])!==key(a))return {status:'busy'};
+   if(this.#pending)return {status:'pending',intent:copy(this.#pending),vitalPriority:nativeExperimentalGoal({energy:physiology?.energy,vita:physiology}).deficit>65};
+   return {status:'busy'};
+  }
+  if(offerTick<=this.#lastContributionTick)return {status:'contribution-consumed'};
+  if(![a.from,a.to].every(k=>c.sites.find(s=>s.id===k)?.reachable))return {status:'navigation-needed'};
+  const r=this.decide({tick,physiology,context:c,proposals:[{steps:[a],origin:'actio',evidence:[offerId]}],knowledge:[],explore:false});
+  if(r.intent){check(r.intent.kind==='material'&&key(r.intent.action)===key(a));this.#lastContributionTick=offerTick;}
+  return r;
  }
  dispatch(sequence,status,tick){
   const p=this.#pending;check(p&&sequence===p.sequence&&nat(tick)&&tick>=this.#tick&&['confirmed','refused','uncertain'].includes(status));check(p.dispatch!=='confirmed'||status==='confirmed');
@@ -113,11 +127,12 @@ export class MaterialAgency{
   if(this.#index===this.#plan.steps.length){this.#plan=null;this.#index=0;return {status:'observed-complete',result:e.result};}
   return {status:'observed-step',result:e.result,index:this.#index};
  }
- snapshot(){return copy({version:1,observer:this.#observer,objective:this.#goal,slot:this.#slot,plan:this.#plan,index:this.#index,pending:this.#pending,sequence:this.#sequence,tick:this.#tick,lastProposal:this.#lastProposal,blocked:[...this.#blocked]});}
+ snapshot(){return copy({version:1,observer:this.#observer,objective:this.#goal,slot:this.#slot,plan:this.#plan,index:this.#index,pending:this.#pending,sequence:this.#sequence,tick:this.#tick,lastProposal:this.#lastProposal,blocked:[...this.#blocked],...(this.#lastContributionTick>=0?{lastContributionTick:this.#lastContributionTick}:{})});}
  static restore(s){
   check(s?.version===1&&nat(s.sequence)&&(s.tick===-1||nat(s.tick))&&(s.lastProposal===-1||nat(s.lastProposal))&&s.lastProposal<=s.tick&&nat(s.index)&&Array.isArray(s.blocked)&&s.blocked.length<=128);
   check(nat(s.slot)&&s.slot>=1&&s.slot<=16);const a=new MaterialAgency(s.observer,s.objective,s.slot);a.#plan=s.plan===null?null:plan(s.plan);check(a.#plan?s.index<a.#plan.steps.length:s.index===0&&s.pending===null);
   a.#index=s.index;a.#sequence=s.sequence;a.#tick=s.tick;a.#lastProposal=s.lastProposal;
+  if(s.lastContributionTick!==undefined){check(nat(s.lastContributionTick)&&s.lastContributionTick<=s.tick);a.#lastContributionTick=s.lastContributionTick;}
   if(s.pending!==null){check(s.sequence>0&&s.pending.tick===s.lastProposal);a.#pending=pending(s.pending,s.observer,s.slot,s.sequence,s.tick,a.#plan,s.index);}
   for(const row of s.blocked){check(Array.isArray(row)&&row.length===2&&typeof row[0]==='string'&&key(JSON.parse(row[0]))===row[0]&&nat(row[1])&&!a.#blocked.has(row[0]));a.#blocked.set(...row);}
   return a;

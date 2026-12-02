@@ -1,6 +1,7 @@
 import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest} from './sapientia.mjs';
 import {localSkills,proposeCooperation,respondCooperation} from './societas.mjs';
-import {proposeIntentio,respondIntentio,reviewIntentio} from './intentio.mjs';
+import {proposeIntentio,respondIntentio,reviewIntentio,normalizeIntentio} from './intentio.mjs';
+import {actioIntent} from './actio.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {InventionLab} from './inventio.mjs';
@@ -161,7 +162,20 @@ export class PerceptioSession {
  #intentioContext(observer){this.capture();const v=this.publicView(),a=v.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);return {h,tick:v.tick,physiology:a.physiology,policy:this.#socialPolicy(observer),episodes:g=>this.#invention(observer,g)?.snapshot().rows??[]};}
  intentioProposal(observer,frames){const c=this.#intentioContext(observer);return proposeIntentio(c.h,c.episodes,frames,c.tick,c.physiology,c.policy);}
  intentioResponses(observer,frames){const c=this.#intentioContext(observer);return respondIntentio(c.h,c.episodes,frames,c.tick,c.physiology,c.policy);}
- intentioReview(observer,offer,frames){const c=this.#intentioContext(observer);return reviewIntentio(c.h,offer,frames,c.tick,c.physiology,c.policy);}
+ intentioReview(observer,offer,frames){const c=this.#intentioContext(observer),o=normalizeIntentio(offer),active=[...(this.#agencies.get(observer)?.values()??[])].map(a=>a.snapshot().plan).filter(Boolean);const own=active.length===1&&active[0].origin==='actio'&&active[0].evidence[0]===o.id;return reviewIntentio(c.h,o,frames,c.tick,c.physiology,{...c.policy,busy:c.policy.busy&&!own});}
+ // Exact contribution: host must call only for its active, perceived INTENTIO offer.
+ // Generic agenda rounds must not compete with this opt-in contribution.
+ actioContribution(observer,raw,frames){
+  const o=normalizeIntentio(raw),c=this.#intentioContext(observer),key=objectiveKey(observer,o.objective),books=this.#agencies.get(observer)??new Map();
+  const active=[...books].filter(([,a])=>a.snapshot().plan!==null);
+  const own=active.length===1&&active[0][0]===key&&active[0][1].snapshot().plan?.origin==='actio'&&active[0][1].snapshot().plan.evidence[0]===o.id;
+  const d=actioIntent(c.h,c.episodes(o.objective),o,frames,c.tick,c.physiology,{...c.policy,busy:active.length>0&&!own});
+  if(d.status!=='ready')return d;
+  if(!books.has(key)&&books.size>=16)return {status:'agenda-capacity'};
+  const a=books.get(key)??new MaterialAgency(observer,o.objective,books.size+1);
+  const r=a.decideContribution({tick:c.tick,offerTick:o.tick,offerId:o.id,physiology:c.physiology,context:d.context,contribution:d.action});
+  books.set(key,a);this.#agencies.set(observer,books);return {...r,objective:o.objective,evidence:d.evidence};
+ }
  // Reports describe only this individual's own practice and identified witnesses.
  materialPractice(observer){this.#sync(this.publicView());const books=this.#inventions.get(observer);return summarizePractice(books?[...books.values()].flatMap(b=>b.snapshot().rows):[]);}
  materialTradition(observer,objective){

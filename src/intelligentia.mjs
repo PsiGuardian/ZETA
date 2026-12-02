@@ -18,6 +18,18 @@ function plan(p){
  const steps=Array.from(p.steps,action);check(steps.length===1||steps[0].to===steps[1].from&&steps[0].unit===steps[1].unit&&steps[0].amount>=steps[1].amount);
  return {steps,origin:p.origin,evidence:[...new Set(p.evidence)],status:'hypothesis-only'};
 }
+// A primitive affordance is a current local sensory record, not an observed successful recipe.
+export function observedProbes(history,raw,tick,{limit=32}={}){
+ const c=context(raw);check(nat(tick)&&nat(limit)&&limit<=128&&Array.isArray(history?.rows));
+ const sites=new Map(c.sites.map(s=>[s.id,s])),out=[],seen=new Set();
+ for(const r of history.rows){if(r.tick!==tick||!sites.has(r.subject)||!r.kind.startsWith('affordance:'))continue;
+  const operation=r.kind.slice(11);if(!c.operations.includes(operation))continue;
+  const s=r.signals.find(x=>x.name==='available-amount');if(!s||!id(s.unit)||!Number.isFinite(s.value)||!Number.isFinite(s.sigma)||s.sigma<0)continue;
+  const amount=Math.floor(Math.min(Number.MAX_SAFE_INTEGER,s.value-s.sigma)/4);if(!nat(amount)||amount===0)continue;
+  for(const d of [...c.sites].sort((a,b)=>order(a.id,b.id)))if(d.destination&&d.id!==r.subject){const a={operation,from:r.subject,to:d.id,amount,unit:s.unit},k=key(a);if(!seen.has(k)&&out.length<limit){seen.add(k);out.push({steps:[a],origin:'probe',evidence:[r.id],status:'hypothesis-only'});}}
+ }
+ return out;
+}
 // Prioritize an observed destination with low signed stock, not an externally assigned target.
 // No destination or opportunity is fabricated; unknown risk remains a hypothesis.
 export function chooseMaterialPlan({objective:raw,context:rawContext,proposals,knowledge,excluded=[],explore=true}){
@@ -25,7 +37,7 @@ export function chooseMaterialPlan({objective:raw,context:rawContext,proposals,k
  check(Array.isArray(proposals)&&proposals.length<=128&&Array.isArray(knowledge)&&knowledge.length<=128&&Array.isArray(excluded)&&typeof explore==='boolean');
  const candidates=proposals.map(plan),known=new Map(knowledge.map(r=>[key(r.action),r]));
  for(const r of knowledge)if(r.status==='repeated-benefit')candidates.push(plan({steps:[r.action],origin:'exploit',evidence:r.evidence}));
- const valid=candidates.filter(p=>p.steps.every(a=>sites.has(a.from)&&sites.has(a.to)&&c.operations.includes(a.operation)&&!excluded.includes(key(a))&&known.get(key(a))?.status!=='contested')&&sites.get(p.steps.at(-1).to).destination);
+ const valid=candidates.filter(p=>(explore||p.origin!=='probe')&&p.steps.every(a=>sites.has(a.from)&&sites.has(a.to)&&c.operations.includes(a.operation)&&!excluded.includes(key(a))&&known.get(key(a))?.status!=='contested')&&sites.get(p.steps.at(-1).to).destination);
  const score=p=>{const target=sites.get(p.steps.at(-1).to),a=known.get(key(p.steps[0]));return [g.direction*target.value+target.sigma,explore?(p.origin==='new-destination'?0:p.origin==='composition'?1:p.origin==='parameter-variation'?2:3):(a?.self?0:1),-(a?.meanGain??0),p.steps.length,JSON.stringify(p.steps)];};
  valid.sort((a,b)=>{const x=score(a),y=score(b);for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]<y[i]?-1:1;}return order(x[4],y[4]);});
  return copy(valid[0]??null);

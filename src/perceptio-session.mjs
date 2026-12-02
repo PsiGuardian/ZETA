@@ -1,5 +1,5 @@
 import {associations} from './associatio.mjs';
-import {MaterialAgency} from './intelligentia.mjs';
+import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {InventionLab} from './inventio.mjs';
 import {assessKnowledge,prepareMetacognitiveForecast} from './metacognitio.mjs';
 import {ConceptMemory} from './abstractio.mjs';
@@ -52,7 +52,7 @@ export class PerceptioSession {
    // The sensor port, not the agent, selects accessible observations. No bridge state is passed.
    const rows=this.#sensor({observer:a.id,tick:view.tick});requireValue(Array.isArray(rows)&&rows.length<=this.#limit);
    const m=old?EventMemory.restore(old.snapshot(),()=>true):new EventMemory(a.id,()=>true,this.#limit);
-   for(const r of rows){requireValue(r?.tick===view.tick&&typeof r.id==='string'&&!r.id.startsWith('native-vital:')&&typeof r.subject==='string'&&!r.subject.startsWith('native-vital:'));m.ingest(r);}
+   for(const r of rows){requireValue(r?.tick===view.tick&&typeof r.id==='string'&&!r.id.startsWith('native-vital:')&&typeof r.subject==='string'&&!r.subject.startsWith('native-vital:')&&!r.subject.startsWith('agency:')&&!r.id.startsWith('agency:'));m.ingest(r);}
    next.set(a.id,m);
   }
   // All memories commit together; a failed sample leaves them unchanged.
@@ -82,7 +82,9 @@ export class PerceptioSession {
   const fresh=new MaterialAgency(observer,objective),key=JSON.stringify(fresh.snapshot().objective),books=this.#agencies.get(observer)??new Map();requireValue(books.has(key)||books.size<16);
   if([...books].some(([k,v])=>k!==key&&v.snapshot().plan!==null))return {status:'busy'};
   const agency=books.get(key)??new MaterialAgency(observer,objective,books.size+1),book=this.#invention(observer,objective);
-  const result=agency.decide({tick:view.tick,physiology:a.physiology,context,proposals:book?.propose({objects:context.sites.map(x=>x.id),operations:context.operations,limit:128})??[],knowledge:book?.knowledge()??[],explore});
+  const proposals=book?.propose({objects:context.sites.map(x=>x.id),operations:context.operations,limit:96})??[];
+  if(explore)proposals.push(...observedProbes(this.#memories.get(observer).snapshot(),context,view.tick,{limit:32}));
+  const result=agency.decide({tick:view.tick,physiology:a.physiology,context,proposals,knowledge:book?.knowledge()??[],explore});
   books.set(key,agency);this.#agencies.set(observer,books);return result;
  }
  #agency(observer,objective){this.#sync(this.publicView());const key=JSON.stringify(new MaterialAgency(observer,objective).snapshot().objective);const a=this.#agencies.get(observer)?.get(key);requireValue(a);return a;}
@@ -109,6 +111,22 @@ export class PerceptioSession {
   return {tick:view.tick,decisions:results};
  }
  advanceIntelligence(){return this.stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true});}
+ materialPending(observer,objective){return this.#agency(observer,objective).snapshot().pending;}
+ // Second sensory channel at the same native tick, for a selected material gesture only.
+ // The sensor returns local measurements, not a result or a receipt. IDs are generated here.
+ captureMaterialObservation(observer,objective,sequence,phase,sensor){
+  requireValue(typeof sensor==='function'&&['action','outcome'].includes(phase));const p=this.materialPending(observer,objective),tick=this.publicView().tick;
+  requireValue(p?.kind==='material'&&p.sequence===sequence&&this.#captured===tick&&tick>=p.tick);
+  const old=this.#memories.get(observer);requireValue(old);
+  const h=old.snapshot(),eventId=p.subject+':'+phase,prior=h.rows.find(r=>r.id===eventId);
+  if(prior)return structuredClone(prior);
+  if(phase==='action')requireValue(p.dispatch==='proposed');
+  else{const before=h.rows.find(r=>r.id===p.subject+':action');requireValue(p.dispatch==='confirmed'&&before&&before.tick<tick);}
+  const signals=sensor({observer,tick,subject:p.subject,action:structuredClone(p.action),phase});
+  if(signals===null)return null;
+  const m=EventMemory.restore(h,()=>true);m.ingest({id:eventId,observer,subject:p.subject,kind:'self-'+phase+':'+p.action.operation,tick,signals});
+  this.#memories.set(observer,m);return m.snapshot().rows.at(-1);
+ }
  materialDispatch(observer,objective,sequence,status){return this.#agency(observer,objective).dispatch(sequence,status,this.publicView().tick);}
  materialOutcome(observer,objective,binding){const a=this.#agency(observer,objective),h=this.privateHistory(observer);return a.settle(h,binding,this.publicView().tick,()=>this.learnInvention(observer,objective,binding));}
  belief(observer,{subject,name,unit,eventIds,assumeIndependentStationary}={}){

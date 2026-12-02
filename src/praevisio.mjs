@@ -40,3 +40,29 @@ export function nativeForecastPreference(history,agent,{tick,eligible}={}){
  const ranked=rows.filter(r=>r.effectiveWeight>=2&&r.expectedSignedDelta>0&&r.probability>.5).sort((a,b)=>b.probability-a.probability||order(a.operation,b.operation));
  const best=ranked[0];return best?{...best,goal,bias:Math.min(.2,.4*(best.probability-.5))}:null;
 }
+
+// Frozen before-action forecasts and actual one-step self measurements. Private, bounded journal.
+export const NATIVE_FORECAST_OPERATIONS=Object.freeze(['forage','explore','experiment','rest']);
+export function prepareNativeForecast(history,physiology,tick){
+ const goal=nativeExperimentalGoal({energy:physiology.energy,vita:physiology});
+ const initial=Math.round(physiology[goal.metric]);
+ return {tick,metric:goal.metric,initial,forecasts:forecasts(history,goal,{tick,operations:NATIVE_FORECAST_OPERATIONS}).map(r=>({operation:r.operation,probability:r.probability,expectedSignedDelta:r.expectedSignedDelta,evidence:[...r.evidence]}))};
+}
+function checkedTrial(r){
+ check(r&&nat(r.tick)&&nat(r.outcomeTick)&&r.outcomeTick===r.tick+1&&['energy','hydration','rest','satiety'].includes(r.metric)&&NATIVE_FORECAST_OPERATIONS.includes(r.operation)&&Number.isFinite(r.probability)&&r.probability>0&&r.probability<1&&(r.expectedSignedDelta===null||Number.isFinite(r.expectedSignedDelta))&&[r.initial,r.final].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=100)&&Array.isArray(r.evidence)&&r.evidence.length<=4096&&Array.from(r.evidence).every(token)&&new Set(r.evidence).size===r.evidence.length);
+ const delta=r.final-r.initial;const observed=delta>1?1:delta<=-1?0:null;
+ return {tick:r.tick,outcomeTick:r.outcomeTick,metric:r.metric,operation:r.operation,probability:r.probability,expectedSignedDelta:r.expectedSignedDelta,initial:r.initial,final:r.final,evidence:[...r.evidence],observed};
+}
+export function settleNativeForecast(prepared,operation,physiology,tick){
+ const f=prepared.forecasts.find(r=>r.operation===operation);
+ if(!f||!Number.isFinite(physiology[prepared.metric]))return null;
+ return checkedTrial({tick:prepared.tick,outcomeTick:tick,metric:prepared.metric,initial:prepared.initial,final:Math.round(physiology[prepared.metric]),...f});
+}
+export function validateForecastTrials(rows,limit,tick){
+ check(Array.isArray(rows)&&rows.length<=limit&&nat(tick));let last=-1;
+ return Array.from(rows,r=>{const x=checkedTrial(r);check(x.tick>last&&x.outcomeTick<=tick&&x.observed===r.observed);last=x.tick;return x;});
+}
+export function onlineForecastAudit(rows){
+ const scored=rows.filter(r=>r.observed!==null),n=scored.length;
+ return {count:rows.length,scored:n,ambiguous:rows.length-n,meanBrier:n?scored.reduce((s,r)=>s+(r.probability-r.observed)**2,0)/n:null,baselineBrier:n?.25:null,meanLogLoss:n?scored.reduce((s,r)=>s-Math.log(r.observed?r.probability:1-r.probability),0)/n:null,trials:structuredClone(rows)};
+}

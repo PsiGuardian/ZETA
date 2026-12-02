@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.22.0 — PRAEVISIO
+
+Prévisions individuelles pondérées par récence, estimation séparée des gains et pertes, audit préquentiel, préférence prédictive native opt-in et journal privé des prédictions émises avant action, évaluées sur les mesures vitales personnelles. Restauration déterministe ; huit nouveaux tests et [179/179 tests candidats réussis](https://github.com/PsiGuardian/ZETA/actions/runs/46843084173). Les estimations sont observationnelles, non des effets causaux ou des risques calibrés. Profils historiques et AETAS inchangés.
+
 ## 1.21.0 — EXPERIMENTUM
 
 Moteur générique de sélection informationnelle des expériences, hypothèses révisables, contextes et contre-exemples, objectifs dérivés des déficits VITA, préférence exploratoire native et observations personnelles avant/après les actions réellement effectuées. Checkpoint PERCEPTIO compatible et rejet des événements futurs. Validation du candidat : [171 tests réussis](https://github.com/PsiGuardian/ZETA/actions/runs/46840588692). Parcours opt-in ; les opérations matérielles inédites, le modèle des capteurs et les lois causales restent distincts. AETAS et profils historiques inchangés.

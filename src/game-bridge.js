@@ -80,6 +80,8 @@ export class ZetaGameBridge {
     for(let i=0;i<n;i++){if(!this.#active.size){this.#engine.step(n-i);break;}this.#engine.step(1);this.#refresh();}
     return this.observe();
   }
+  // Opt-in host entry point; intentionally absent from the legacy worker/SDK command table.
+  stepWithAssociations(histories,goal){this.#engine.stepWithAssociations({worldId:this.#worldId,histories,goal});this.#refresh();return this.observe();}
   motorStep(command){
     keysOnly(command,['agentId','action','targetCell','peerId','position']);
     if(this.#forAgent(command.agentId).length)fail('Motor refused: active influence');

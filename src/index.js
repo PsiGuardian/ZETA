@@ -3,6 +3,7 @@ import {CIRCULATIO_PROFILE,requireCirculation,updateCirculation,assertCirculatio
 import {VITALIS_PROFILE,requireVitalis,initVitalis,beginVitalis,recordFood,recordDebit,recordTransfer,finishVitalis,deathVitalis,assertVitalis} from './vitalis.js';
 import {ageAvailable,validLifetime} from './lifetime.js';
 import {cultureBegin,cultureFinish,cultureProposal,assertCulture} from './traditio.js';
+import {associations,proposeTrial} from './associatio.mjs';
 export * from './traditio.js';
 import {inquisitioPlan,inquiryBias} from './inquisitio.js';
 export * from './inquisitio.js';
@@ -174,7 +175,14 @@ export class ZetaEngine {
     this._tick({agentId,action,targetCell,peerId,position});return this.summary();
   }
   subjectiveObservations(){const s=this.state,c=this.config,p=c.natura?requireNatura(this.physicsPort):null,biases=actionBiases(s.influences,s.tick);return s.agents.flatMap(a=>{const frame=subjectiveFrame(a,biases.get(a.id),s.tick,c,p,k=>uniform(c.seed,200,s.tick,a.id,k));return frame?[{agentId:a.id,...frame}]:[];});}
-  _tick(motor=null){
+  // Trusted native host only: private sensor histories, not external action commands.
+  stepWithAssociations({worldId,histories,goal}={}){
+    const s=this.state;if(s.tick>=this.config.maxTicks||typeof worldId!=='string'||!worldId||!Array.isArray(histories)||histories.length>s.agents.length)throw Error('ASSOCIATIO step');
+    const agents=new Map(s.agents.map(a=>[`${worldId}:human:${a.id}`,a.id])),rows=new Map();
+    for(const h of histories){const id=agents.get(h?.observer);if(id===undefined||rows.has(id)||!Array.isArray(h.rows)||h.rows.some(r=>!Number.isSafeInteger(r?.tick)||r.tick>s.tick))throw Error('ASSOCIATIO history');rows.set(id,associations(h,goal));}
+    this._tick(null,rows);return this.summary();
+  }
+  _tick(motor=null,associationRows=null){
     const c=this.config,s=this.state,t=s.tick,m=s.metrics,epoch=Math.floor(t/c.period);
     if(this._epoch!==epoch){this._schedule=s.cells.map(x=>opportunity(c,epoch,x.id));this._epoch=epoch;}
     this._confluence?.begin(s);
@@ -209,6 +217,10 @@ export class ZetaEngine {
       const institutionalPeer=this._institution?.prepare(a,peers,scores,trace?withoutOpportunity:null,t);
       if(this._coevolution)this._coevolution.prepare(a,scores,withoutOpportunity);
       const proposal=c.echo&&!influence&&motor?.agentId!==a.id?cultureProposal(a,t):null;
+      // A bounded exploratory preference competes with the unchanged native scores.
+      // Existing cultural proposals have precedence; reproduction/social actions are not taught by this port.
+      const association=!proposal&&!influence&&motor?.agentId!==a.id&&associationRows?.has(a.id)?proposeTrial(associationRows.get(a.id),{eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)])),curiosity:a.curiosity,draw:uniform(c.seed,9101,t,a.id,0)}):null;
+      if(association){const i=ACTIONS.indexOf(association.operation),bias=.32*association.estimate*a.curiosity;scores[i]+=bias;if(trace)withoutOpportunity[i]+=bias;}
       let chosen=0,best=-Infinity;for(let i=0;i<scores.length;i++){const value=scores[i]+rand(10+i)*.85;if(value>best){best=value;chosen=i;}}
       const baseline=chosen;
       if(proposal&&Number.isFinite(scores[proposal.index])&&scores[proposal.index]+rand(10+proposal.index)*.85+proposal.bias>best){chosen=proposal.index;}
@@ -226,6 +238,7 @@ export class ZetaEngine {
       const visible=accessibleTokens(available,influence?.get('material-visibility')??0,k=>rand(200+k));
       const observed=visible[Math.floor(rand(32)*visible.length)];
       const known=a.knowledge.slice(),accessible=accessibleTokens(known,influence?.get('memory-access')??0,k=>rand(100+k)),one=accessible[Math.floor(rand(33)*accessible.length)],two=accessible[Math.floor(rand(34)*accessible.length)];
+      if(trace&&association)this.lastTrace.associatio={operation:association.operation,bias:.32*association.estimate*a.curiosity,selected:ACTIONS[chosen]===association.operation};
       if(trace&&proposal)this.lastTrace.traditio={key:proposal.key,action:ACTIONS[proposal.index],bias:proposal.bias,changed:!!culturalTrial};
       if(trace&&spectral)this.lastTrace.spectrum={accessibleTokens:accessible,storedTokenCount:known.length,visibleMaterialCues:visible,availableMaterialCueCount:available.length,peerId:peer?.id??null,priorityOffsets:offsets};
       const candidate=(one??observed)|(two??observed)|observed;

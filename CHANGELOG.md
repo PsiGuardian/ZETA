@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.27.0 — INTELLIGENTIA
+
+Agences matérielles individuelles, objectifs locaux, probes d'affordance, plans à étapes observées, navigation proposée, boucle de population à curiosité native, apprentissage de démonstrations et persistance privée. [CI candidat 211/211](https://github.com/PsiGuardian/ZETA/actions/runs/46855118325). Les exécuteurs natifs et les capteurs restent des ports externes ; profils historiques et AETAS inchangés.
+
 ## 1.26.0 — INVENTIO
 
 Hypothèses matérielles locales, variations d'arguments et de quantités, compositions, essais observés, contre-exemples, propositions de démonstration et mémoire individuelle persistante. [CI candidat 204/204](https://github.com/PsiGuardian/ZETA/actions/runs/46852001096). Parcours hôte opt-in ; aucune nouvelle loi physique ou recette technologique imposée.

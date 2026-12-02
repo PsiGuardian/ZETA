@@ -1,0 +1,9 @@
+# CONSENSUS A — ZETA 1.28.0 candidate
+
+CNS-01: COMMUNITAS A CI 312/312, run 46981733286.
+CNS-02/03/04: local communicated goal intervals over arbitrary subject/metric/unit, including non-material sensory activities. Only exact comparable dimensions, observed peers and nonempty interval intersections; greedy deterministic selection of at most five participants including proposer. No shared global knowledge. Trusted sensor must attest real goal expression; not an endogenous goal generator.
+CNS-05: next-tick offer encoding; each recipient independently checks its current expressed goal contains the proposed interval, local presence, vital/busy/control policy; at most one acceptance per tick. No automatic dispatch, reservation, joint execution or assumed unanimity.
+CNS-06/07/08/09 partial: local re-evaluation can suspend or withdraw, incompatibility is not overridden. No persisted agreement, no collective settlement or negotiation protocol yet. Missing current expression means no current compatible goal observed, not proven change of intent.
+CNS-10: three synthetic/native session tests, CI pending.
+New developer-3 priority: extend PERCEPTIO/ABSTRACTIO/INVENTIO across shape, movement, sound and object patterns; discover activities through curiosity, imitation, voluntary experimentation, independent consent, observed outcomes and cultural transmission. Do not prescribe professions, arts or activities. Physical modalities/affordances remain external observations, HYDROS retains physical authority, MORPHOS representation. Goal labels open, not proof of actual multimodal perception or activity invention.
+No version bump, no changes outside ZETA.

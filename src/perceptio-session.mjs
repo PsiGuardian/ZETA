@@ -1,4 +1,5 @@
 import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest,objectiveKey} from './sapientia.mjs';
+import {proposeConsensus,respondConsensus,reviewConsensus} from './consensus.mjs';
 import {proposeCommunityCooperation,updateCommunityHistory} from './communitas.mjs';
 import {nexusRelations} from './nexus.mjs';
 import {isFidesEvent,updateFides,assertFides,fidesReport} from './fides.mjs';
@@ -168,6 +169,9 @@ export class PerceptioSession {
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
   return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning,relationalLearning,fidesArchive:relationalLearning?this.#fides.get(observer):null});
  }
+ consensusProposal(observer){const c=this.#intentioContext(observer);return proposeConsensus(c.h,c.tick,c.physiology,c.policy);}
+ consensusResponses(observer){const c=this.#intentioContext(observer);return respondConsensus(c.h,c.tick,c.physiology,c.policy);}
+ consensusReview(observer,proposal){const c=this.#intentioContext(observer);return reviewConsensus(c.h,proposal,c.tick,c.physiology,c.policy);}
  communityCooperationProposal(observer,frames,{cooperativeLearning=false,relationalLearning=false}={}){
   this.capture();const v=this.publicView(),a=v.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
   return proposeCommunityCooperation(h,this.#socialRows(observer),frames,v.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning,relationalLearning,fidesArchive:relationalLearning?this.#fides.get(observer):null});

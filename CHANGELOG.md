@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.26.0 — INVENTIO
+
+Hypothèses matérielles locales, variations d'arguments et de quantités, compositions, essais observés, contre-exemples, propositions de démonstration et mémoire individuelle persistante. [CI candidat 204/204](https://github.com/PsiGuardian/ZETA/actions/runs/46852001096). Parcours hôte opt-in ; aucune nouvelle loi physique ou recette technologique imposée.
+
 ## 1.25.0 — METACOGNITIO
 
 Evaluation individuelle des connaissances, contre-exemples, erreurs des prévisions figées, arbitrage exploration/exploitation/vérification, choix révisable de demi-vie, boucle native et mémoire privée persistante. [CI candidat 200/200](https://github.com/PsiGuardian/ZETA/actions/runs/46849571744). Profils historiques et AETAS conservés.

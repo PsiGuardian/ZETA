@@ -1,4 +1,5 @@
 import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest,objectiveKey} from './sapientia.mjs';
+import {proposeCommunityCooperation,updateCommunityHistory} from './communitas.mjs';
 import {nexusRelations} from './nexus.mjs';
 import {isFidesEvent,updateFides,assertFides,fidesReport} from './fides.mjs';
 import {cooperationReport} from './cooperatio.mjs';
@@ -167,6 +168,12 @@ export class PerceptioSession {
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
   return proposeCooperation(h,this.#socialRows(observer),frames,view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning,relationalLearning,fidesArchive:relationalLearning?this.#fides.get(observer):null});
  }
+ communityCooperationProposal(observer,frames,{cooperativeLearning=false,relationalLearning=false}={}){
+  this.capture();const v=this.publicView(),a=v.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
+  return proposeCommunityCooperation(h,this.#socialRows(observer),frames,v.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning,relationalLearning,fidesArchive:relationalLearning?this.#fides.get(observer):null});
+ }
+ // Host-only: all currently observed living humans, including those without FIDES evidence.
+ communityHistory(previous=null){this.capture();const v=this.publicView();return updateCommunityHistory(previous,v.individuals.map(a=>this.#fides.get(a.id)??{version:1,observer:a.id,rows:[]}),v.tick);}
  cooperationResponses(observer,{cooperativeLearning=false}={}){
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
   return respondCooperation(h,this.#socialRows(observer),view.tick,a.physiology,{...this.#socialPolicy(observer),cooperativeLearning});

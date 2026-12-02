@@ -1,0 +1,7 @@
+# COMMUNITAS A — ZETA 1.28.0 candidate
+
+COM-01: NEXUS A CI 307/307, run 46979176057.
+COM-02/08 partial: host-managed, serializable snapshots derived from NEXUS, strict increasing ticks, disjoint ordered observed components. Many-to-many overlap diagnostics identify unchanged, merged, fragmented, changed, new and no-longer-observed groups. Missing/new observer coverage explicitly reported. No inferred permanent group identity, no guarantee of continuity between samples, no proof of dissolution or autonomous society. Archive validation is structural and assumes trusted host.
+COM-03/04/05/06 partial: private opt-in communityCooperationProposal reuses SOCIETAS for distinct peers and operations, one local agenda objective and single destination, at most four candidate requests, at least two. Existing physiology, presence, evidence and optional preference constraints retained. Proposed objective belongs to requester only; no shared goal or causally necessary chain proven. Requests not dispatched, not reserved, no consent synthesized; each recipient may independently refuse via native SOCIETAS. No resource mutation.
+COM-07/09 open: inter-community cooperation and adaptation to environmental perturbations are not demonstrated.
+COM-10: five new synthetic/native session tests, CI pending. Host communityHistory includes living isolated observers, no automatic new checkpoint state; caller persists timeline. No version bump, no changes outside ZETA.

@@ -1,0 +1,28 @@
+{
+  "version": "1.28.0",
+  "milestone": "METABOLICA / HOMEOSTASIS",
+  "status": "candidate",
+  "simulationProfiles": {
+    "legacy": "1.7.2",
+    "biology": "1.8.0",
+    "fauna": "1.8.1",
+    "physiology": "1.8.2",
+    "metabolism": "1.8.3",
+    "biosphere": "1.8.4",
+    "natura": "1.9.3",
+    "echo": "1.14.0",
+    "vitalis": "1.15.0",
+    "circulatio": "1.18.0"
+  },
+  "currentWorldProfile": {
+    "biology": "vita-v1",
+    "fauna": "fauna-v1",
+    "physiology": "physiologia-v1",
+    "metabolism": "metabolismos-v1",
+    "biosphere": "biosphera-v1",
+    "natura": "natura-v2",
+    "echo": "echo-v5",
+    "vitalis": "vitalis-v1",
+    "circulatio": "circulatio-v4"
+  }
+}

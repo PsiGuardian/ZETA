@@ -1,6 +1,6 @@
 {
   "name": "zeta-evolution-framework",
-  "version": "1.27.0",
+  "version": "1.28.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -84,7 +84,8 @@
     "coevolution": "node examples/coevolution-benchmark.js",
     "divergence": "node examples/divergence-benchmark.js",
     "confluence": "node examples/confluence-benchmark.js",
-    "test:all": "node --test tests/*.test.js tests/*.test.mjs"
+    "test:all": "node --test tests/*.test.js tests/*.test.mjs",
+    "release:check": "node tools/release.mjs"
   },
   "engines": {
     "node": ">=20"

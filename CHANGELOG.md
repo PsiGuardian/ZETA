@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.28.0 — METABOLICA / HOMEOSTASIS (candidate)
+
+Regroupe les incréments postérieurs à INTELLIGENTIA : SAPIENTIA, SOCIETAS, INTENTIO, ACTIO, FABRICATIO, STRUCTURA, ARTIFEX, CONFIGURATIO, événements ZC, AUCTORITAS, ASSIMILATIO et METABOLICA. Lecture des stocks internes et des déficits liquides natifs, reçus d'ingestion uniques, séparation des unités SI et biologiques. [Baseline 257/257](https://github.com/PsiGuardian/ZETA/actions/runs/46956731894). HOMEOSTASIS reste en développement. La version autonome est maintenant déclarée et vérifiable indépendamment du workspace historique. Aucun changement de profil de simulation par défaut.
+
+
 ## 1.27.0 — INTELLIGENTIA
 
 Agences matérielles individuelles, objectifs locaux, probes d'affordance, plans à étapes observées, navigation proposée, boucle de population à curiosité native, apprentissage de démonstrations et persistance privée. [CI candidat 211/211](https://github.com/PsiGuardian/ZETA/actions/runs/46855118325). Les exécuteurs natifs et les capteurs restent des ports externes ; profils historiques et AETAS inchangés.

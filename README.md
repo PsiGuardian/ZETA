@@ -1,3 +1,36 @@
+# ZETA Evolution Framework — 1.28.0
+
+**METABOLICA / HOMEOSTASIS — version candidate autonome.**
+
+ZETA possède la décision, la cognition, la biologie et l'apprentissage ; HYDROS reste l'autorité physique, MORPHOS la représentation et COUPLING la coordination. Aucun fournisseur physique embarqué.
+
+## État actuel — 2 décembre 2026
+
+| Domaine | Capacité disponible | Limite |
+|---|---|---|
+| SAPIENTIA à CONFIGURATIO | Apprentissage local, accords volontaires, hypothèses géométriques | Construction collective complète non qualifiée |
+| ZC / AUCTORITAS | Événements biologiques natifs et locomotion externe opt-in | Monde anatomique commun non qualifié intégralement |
+| ASSIMILATIO | Protection expérimentale contre les consommations écologiques concurrentes | Acquisition seule non viable |
+| METABOLICA | Déficits liquides régionaux, réserves SI, mémoire des reçus d'ingestion | Aucun crédit physiologique arbitraire |
+| HOMEOSTASIS | Incrément en développement | Pas de régulation intégrale qualifiée |
+
+Dernière qualification du code antérieur à la promotion des métadonnées : [257/257 tests natifs](https://github.com/PsiGuardian/ZETA/actions/runs/46956731894). Profils historiques, AETAS et versions des simulations inchangés. Aucun déploiement ARKHÉ ni release stable annoncé.
+
+## Démarrage
+
+```bash
+npm test
+npm run release:check
+npm run serve
+```
+
+Les tests autonomes ne nécessitent pas HYDROS. Les tests physiques `npm run test:all` exigent un fournisseur injecté conforme. La version autonome est déclarée dans `release-manifest.json` ; `node tools/release.mjs --write` régénère `src/release.js` après mise à jour cohérente de `package.json`. Le workspace historique est un instantané distinct.
+
+Contrats : [ZC](docs/ZC-contract-candidate.md), [AUCTORITAS](docs/AUCTORITAS-candidate.md), [METABOLICA](docs/METABOLICA-candidate.md).
+
+<details>
+<summary>Historique du README (versions antérieures)</summary>
+
 ## 1.16.1 — ANATOMIA : profil circulatio-v2, observations de croissance et d’action pour les ports, état régional nommé. Ancien profil circulatio-v1 non migré.
 
 ## W15-C — TRADITIO (candidat partiel)
@@ -55,3 +88,6 @@ Les modules de recherche et leurs documents sont conservés dans `docs/`. Les in
 
 ## 1.9.6
 Le port HARMONIA public accepte jusqu’à 768 événements par transaction atomique ; limite par individu et lois cognitives inchangées. Voir `docs/GAME-BRIDGE.md`.
+
+
+</details>

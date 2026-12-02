@@ -14,6 +14,8 @@ import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
+import {livingTraditions} from './traditio-vivens.mjs';
+import {compositionHypotheses} from './compositio-functionalis.mjs';
 import {hybridDemonstration} from './transmissio.mjs';
 import {instrumentaCandidates,chooseInstrumenta,constitutiveObservations} from './instrumenta.mjs';
 import {updateMultiplex,hybridPreferences} from './traditio-multiplex.mjs';
@@ -207,6 +209,9 @@ export class PerceptioSession {
  manufactureCandidates(observer,options){const c=this.#intentioContext(observer),a=this.#instrumentLearning.get(observer);return a?manufactureCandidates(a,c.h,c.tick,options):[];}
  manufactureProposal(observer,options){const c=this.#intentioContext(observer),a=this.#instrumentLearning.get(observer);return a?chooseManufacture(a,c.h,c.tick,c.physiology,{...options,...c.policy}):null;}
  openCultura(observer,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);if(!a)return null;const n=openCultura(this.#cultura.get(observer)??null,a,c.h,c.tick,c.physiology,{...options,...c.policy});if(n.creation)this.#cultura.set(observer,n.archive);return n.creation;}
+ // Host demographic audit; never input to a learner's private cognition.
+ livingTraditions(history,multiplex){requireValue(typeof this.#bridge.biologicalEvents==='function');return livingTraditions(history,multiplex,this.#bridge.biologicalEvents());}
+ compositeHypotheses(observer,configuration,options){const c=this.#intentioContext(observer);return compositionHypotheses(c.h,c.tick,configuration,options);}
  hybridDemonstration(observer,creationId,sequence,subject,options){const c=this.#intentioContext(observer),a=this.#cultura.get(observer);return a?hybridDemonstration(a,this.#imitation.get(observer),c.h,c.tick,creationId,sequence,subject,c.physiology,{...options,...c.policy}):null;}
  instrumentaCandidates(observer,configurations,options){const c=this.#intentioContext(observer),a=this.#instrumentLearning.get(observer)??{version:1,observer,rows:[]};return instrumentaCandidates(a,c.h,c.tick,configurations,options);}
  instrumentaProposal(observer,configurations,options){const c=this.#intentioContext(observer),a=this.#instrumentLearning.get(observer)??{version:1,observer,rows:[]};return chooseInstrumenta(a,c.h,c.tick,configurations,c.physiology,{...options,...c.policy});}

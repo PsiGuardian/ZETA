@@ -1,3 +1,4 @@
+import {updatePerennitas,assertPerennitas} from './perennitas.mjs';
 import {maintenanceFeedback} from './maintentio.mjs';
 import {updateRegulatio,assertRegulatio} from './regulatio.mjs';
 import {regionalHomeostasis,homeostaticPriorities} from './homeostasis.mjs';
@@ -72,6 +73,6 @@ export function receiveMetabolicFeedback(previous,feedback,{scope,tick,revision,
  check(seen.size<=4096);
  const result={version:1,scope,tick,revision,observations:observations.sort((a,b)=>sort(a.organismId,b.organismId)),intentions:intents.sort((a,b)=>sort(a.organismId,b.organismId)||sort(a.kind,b.kind)),intakes:received.sort((a,b)=>a.revision-b.revision),receiptIds:[...seen].sort(sort)};
  if(previous?.regulation||observations.some(v=>v.homeostasis)){result.regulation=updateRegulatio(previous?.regulation??null,result);assertRegulatio(result.regulation,result);}
- if(result.regulation)result.maintenance=maintenanceFeedback(result);
+ if(result.regulation){result.maintenance=maintenanceFeedback(result);result.perennitas=updatePerennitas(previous?.perennitas??null,result);assertPerennitas(result.perennitas,result);}
  return result;
 }

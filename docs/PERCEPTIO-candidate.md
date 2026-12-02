@@ -1,0 +1,3 @@
+# PERCEPTIO — incrément candidat 1
+Mémoire subjective scalaire, bornée et isolée par observateur. Champs sélectionnés explicitement ; le fournisseur doit garantir l'accessibilité sensorielle et ne pas encoder des secrets dans les identifiants. Incertitude déclarée non calibrée ; aucun accès au solveur. Doublons détectés seulement dans la fenêtre retenue ; ticks non décroissants. Pas de persistance, fusion de croyances ni intégration aux agents à ce stade. Version moteur inchangée.
+Validation ciblée : node --test tests/perceptio.test.js (3 tests sous Node 22.16.0). Suite globale non exécutée. Prochaine étape : port d'observation et restauration versionnée.

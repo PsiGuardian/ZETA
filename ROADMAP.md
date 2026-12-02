@@ -44,3 +44,6 @@ Recette pierres/boue : premiers essais contrôlés dès que les ports matériels
 
 ### État de publication PERCEPTIO
 1.19.0 publié : [commit 682978e](https://github.com/PsiGuardian/ZETA/commit/682978e0ad2aabf20b05ffb8a34f5da7c580c195), [CI native 145/145](https://github.com/PsiGuardian/ZETA/actions/runs/46834711189), [rapport et limites](docs/PERCEPTIO-validation.md). Prochain jalon autonome : 1.20.0 ASSOCIATIO. L'activation dans les décisions des agents et les applications matérielles dépend de ports natifs et de recettes spécifiques ; aucun résultat FABER n'est présumé.
+
+### État de publication ASSOCIATIO
+1.20.0 publié : [commit beec053](https://github.com/PsiGuardian/ZETA/commit/beec053733c52a4852a420f68143a3b9976d33ee), [CI native 155/155](https://github.com/PsiGuardian/ZETA/actions/runs/46836764388), [rapport et limites](docs/ASSOCIATIO-validation.md). Prochain jalon autonome : 1.21.0 EXPERIMENTUM. Les objectifs autonomes, la génération d'hypothèses, les actions matérielles et la reproduction multi-opération demeurent des travaux distincts.

@@ -56,3 +56,6 @@ Recette pierres/boue : premiers essais contrôlés dès que les ports matériels
 
 ### État de publication STRATEGIA
 1.23.0 publié : [commit 8e40af6](https://github.com/PsiGuardian/ZETA/commit/8e40af662a11eb7d97066f9d7c2babaad7a0ddfc), [CI 188/188](https://github.com/PsiGuardian/ZETA/actions/runs/46845493724), [rapport](docs/STRATEGIA-candidate.md). Prochain jalon autonome : 1.24.0 ABSTRACTIO. Les plans matériels, objectifs à long terme et coordination sociale doivent encore être raccordés aux comportements natifs.
+
+### État de publication ABSTRACTIO
+1.24.0 publié : [commit 7b296f0](https://github.com/PsiGuardian/ZETA/commit/7b296f0d56bcb31592568ee46cec38a40764f921), [CI native 194/194](https://github.com/PsiGuardian/ZETA/actions/runs/46847543892), [rapport et limites](docs/ABSTRACTIO-candidate.md). Prochain jalon autonome : 1.25.0 METACOGNITIO. Aucun changement AETAS ni activation de la nouvelle boucle dans ARKHÉ.

@@ -3,6 +3,8 @@ import {normalizeIntentio,intentioEvent,reviewIntentio} from './intentio.mjs';
 import {agendaCandidates,objectiveKey,routeEvidence} from './sapientia.mjs';
 const check=b=>{if(!b)throw RangeError('ACTIO invalid contribution');};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const sameAction=(a,b)=>!!a&&!!b&&['operation','from','to','amount','unit'].every(k=>a[k]===b[k]);
+const witnessSubject=o=>'actio:'+o.id.slice('intentio:'.length)+':first';
 const copy=x=>structuredClone(x);
 const nativeId=x=>Number(x.split(':').at(-1));
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
@@ -15,10 +17,10 @@ export function firstWitnessEvent(raw,phase,tick,measurement){
  check(['before','after'].includes(phase)&&nat(tick)&&tick>=o.tick+2&&tick<=o.tick+9&&o.objective.direction===1&&o.objective.unit===o.first.unit);
  check(Number.isFinite(measurement?.value)&&measurement.value>=0&&Number.isFinite(measurement.sigma)&&measurement.sigma>=0);
  const s=(name,unit,value,sigma=0)=>({name,unit,value,sigma});
- return {id:o.id+':first:'+phase,observer:o.recipient,subject:o.id+':first',kind:'actio-first-'+phase,tick,signals:[s('performer-id','native-id',nativeId(o.requester)),s('operation:'+o.first.operation,'label',1),s('from:'+o.first.from,'label',1),s('to:'+o.first.to,'label',1),s('amount',o.first.unit,o.first.amount),s('intermediate-stock',o.first.unit,measurement.value,measurement.sigma)]};
+ return {id:witnessSubject(o)+':'+phase,observer:o.recipient,subject:witnessSubject(o),kind:'actio-first-'+phase,tick,signals:[s('performer-id','native-id',nativeId(o.requester)),s('operation:'+o.first.operation,'label',1),s('from:'+o.first.from,'label',1),s('to:'+o.first.to,'label',1),s('amount',o.first.unit,o.first.amount),s('intermediate-stock',o.first.unit,measurement.value,measurement.sigma)]};
 }
 function firstEvidence(h,o,tick){
- const p=h.rows.filter(r=>r.observer===h.observer&&r.subject===o.id+':first'&&r.tick<=tick);
+ const p=h.rows.filter(r=>r.observer===h.observer&&r.subject===witnessSubject(o)&&r.tick<=tick);
  const a=p.filter(r=>r.kind==='actio-first-before'),b=p.filter(r=>r.kind==='actio-first-after');
  if(a.length!==1||b.length!==1||a[0].tick>=b[0].tick)return null;
  try{
@@ -30,7 +32,7 @@ function firstEvidence(h,o,tick){
 }
 function practiced(episodes,a){
  const seen=new Map();
- for(const r of episodes)if(r.mode==='self'&&same(r.action,a)){const old=seen.get(r.outcomeId);seen.set(r.outcomeId,old&&old!==r.result?'ambiguous':r.result);}
+ for(const r of episodes)if(r.mode==='self'&&sameAction(r.action,a)){const old=seen.get(r.outcomeId);seen.set(r.outcomeId,old&&old!==r.result?'ambiguous':r.result);}
  const values=[...seen.values()];return values.filter(x=>x==='positive').length>=2&&!values.includes('negative');
 }
 // Host selects an active, previously transported offer; the actor independently

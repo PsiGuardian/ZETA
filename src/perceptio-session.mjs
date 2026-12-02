@@ -14,6 +14,8 @@ import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
+import {updatePaideia,assertPaideia,paideiaReport,paideiaReconstruction,paideiaDemonstration} from './paideia.mjs';
+import {learnSynergia,assertSynergia,synergiaReport} from './synergia.mjs';
 import {livingTraditions} from './traditio-vivens.mjs';
 import {compositionHypotheses} from './compositio-functionalis.mjs';
 import {hybridDemonstration} from './transmissio.mjs';
@@ -42,7 +44,7 @@ import {fuseIndependent} from './perceptio-beliefs.mjs';
 const requireValue=b=>{if(!b)throw new RangeError('PERCEPTIO session');};
 // Trusted host wrapper around an existing native GameBridge. No new simulation laws.
 export class PerceptioSession {
- #bridge; #sensor; #memories=new Map(); #limit; #captured=null; #forecasts=new Map(); #concepts=new Map(); #inventions=new Map(); #agencies=new Map(); #fides=new Map(); #exploration=new Map(); #imitation=new Map(); #creations=new Map(); #fabricationLearning=new Map(); #physicalFabrication=new Map(); #instrumentLearning=new Map(); #cultura=new Map();
+ #bridge; #sensor; #memories=new Map(); #limit; #captured=null; #forecasts=new Map(); #concepts=new Map(); #inventions=new Map(); #agencies=new Map(); #fides=new Map(); #exploration=new Map(); #imitation=new Map(); #creations=new Map(); #fabricationLearning=new Map(); #physicalFabrication=new Map(); #instrumentLearning=new Map(); #paideia=new Map(); #synergia=new Map(); #cultura=new Map();
  constructor(bridge,sensor,{limit=64}={}){
   requireValue(typeof bridge?.observe==='function'&&typeof bridge.step==='function'&&typeof bridge.checkpoint==='function'&&typeof sensor==='function'&&Number.isSafeInteger(limit)&&limit>0&&limit<=4096);
   this.#bridge=bridge;this.#sensor=sensor;this.#limit=limit;
@@ -80,10 +82,11 @@ export class PerceptioSession {
   this.#sync(after);if(abstractive||metacognitive)for(const a of after.individuals){const h=this.#memories.get(a.id)?.snapshot();if(h)for(const metric of ['energy','hydration','rest','satiety'])if(Number.isFinite(a.physiology[metric]))this.#learnConcept(a.id,{metric,unit:'native-vital-point'},h,true);}
   return collective?{...after,materialRoutes:structuredClone(observation.materialRoutes??[])}:after;
  }
- #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const m of [this.#instrumentLearning,this.#cultura])for(const id of m.keys())if(!live.has(id))m.delete(id);for(const id of this.#physicalFabrication.keys())if(!live.has(id))this.#physicalFabrication.delete(id);for(const id of this.#fabricationLearning.keys())if(!live.has(id))this.#fabricationLearning.delete(id);for(const id of this.#creations.keys())if(!live.has(id))this.#creations.delete(id);for(const id of this.#imitation.keys())if(!live.has(id))this.#imitation.delete(id);for(const id of this.#exploration.keys())if(!live.has(id))this.#exploration.delete(id);for(const id of this.#fides.keys())if(!live.has(id))this.#fides.delete(id);for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);for(const id of this.#forecasts.keys())if(!live.has(id))this.#forecasts.delete(id);for(const id of this.#concepts.keys())if(!live.has(id))this.#concepts.delete(id);for(const id of this.#inventions.keys())if(!live.has(id))this.#inventions.delete(id);for(const id of this.#agencies.keys())if(!live.has(id))this.#agencies.delete(id);}
+ #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const m of [this.#instrumentLearning,this.#cultura,this.#paideia,this.#synergia])for(const id of m.keys())if(!live.has(id))m.delete(id);for(const id of this.#physicalFabrication.keys())if(!live.has(id))this.#physicalFabrication.delete(id);for(const id of this.#fabricationLearning.keys())if(!live.has(id))this.#fabricationLearning.delete(id);for(const id of this.#creations.keys())if(!live.has(id))this.#creations.delete(id);for(const id of this.#imitation.keys())if(!live.has(id))this.#imitation.delete(id);for(const id of this.#exploration.keys())if(!live.has(id))this.#exploration.delete(id);for(const id of this.#fides.keys())if(!live.has(id))this.#fides.delete(id);for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);for(const id of this.#forecasts.keys())if(!live.has(id))this.#forecasts.delete(id);for(const id of this.#concepts.keys())if(!live.has(id))this.#concepts.delete(id);for(const id of this.#inventions.keys())if(!live.has(id))this.#inventions.delete(id);for(const id of this.#agencies.keys())if(!live.has(id))this.#agencies.delete(id);}
  capture(){
   const view=this.publicView();requireValue(view.status==='available');if(this.#captured===view.tick)return {status:'already-captured',tick:view.tick};
-  const next=new Map(),nextFides=new Map(),nextExploration=new Map(),nextImitation=new Map();
+  const next=new Map(),nextFides=new Map(),nextExploration=new Map(),nextImitation=new Map(),nextPaideia=new Map();
+  const development=typeof this.#bridge.representation==='function'?new Map(this.#bridge.representation().organisms.map(a=>[a.id,a])):new Map();
   for(const a of view.individuals){
    const old=this.#memories.get(a.id);
    // The sensor port, not the agent, selects accessible observations. No bridge state is passed.
@@ -97,10 +100,11 @@ export class PerceptioSession {
    if(previousExploration||legacy.length||rows.some(isExplorationEvent))nextExploration.set(a.id,updateExploration(previousExploration,a.id,[...legacy,...rows],view.tick));
    const previousImitation=this.#imitation.get(a.id)??null;
    if(previousImitation||rows.some(isImitationEvent))nextImitation.set(a.id,updateImitation(previousImitation,a.id,rows,view.tick));
+   const organism=development.get(a.id),imitation=nextImitation.get(a.id);if(imitation&&organism?.stage!==null&&organism?.stage!==undefined)nextPaideia.set(a.id,updatePaideia(this.#paideia.get(a.id)??null,imitation,organism,view.tick));
    next.set(a.id,m);
   }
   // All memories commit together; a failed sample leaves them unchanged.
-  this.#memories=next;this.#fides=nextFides;this.#exploration=nextExploration;this.#imitation=nextImitation;this.#captured=view.tick;return {status:'captured',tick:view.tick};
+  this.#memories=next;this.#fides=nextFides;this.#exploration=nextExploration;this.#imitation=nextImitation;this.#paideia=nextPaideia;this.#captured=view.tick;return {status:'captured',tick:view.tick};
  }
  // Private host access only. Do not expose this method as a public client projection.
  privateHistory(observer){this.#sync(this.publicView());return this.#memories.get(observer)?.snapshot()??null;}
@@ -210,6 +214,11 @@ export class PerceptioSession {
  manufactureProposal(observer,options){const c=this.#intentioContext(observer),a=this.#instrumentLearning.get(observer);return a?chooseManufacture(a,c.h,c.tick,c.physiology,{...options,...c.policy}):null;}
  openCultura(observer,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);if(!a)return null;const n=openCultura(this.#cultura.get(observer)??null,a,c.h,c.tick,c.physiology,{...options,...c.policy});if(n.creation)this.#cultura.set(observer,n.archive);return n.creation;}
  // Host demographic audit; never input to a learner's private cognition.
+ recordSynergia(observer,record){const c=this.#intentioContext(observer),a=learnSynergia(this.#synergia.get(observer)??null,observer,record,c.tick);this.#synergia.set(observer,a);return {id:record.id,status:'recorded'};}
+ synergiaReport(observer){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);return a?synergiaReport(a,c.tick):[];}
+ paideiaReport(observer){const c=this.#intentioContext(observer),a=this.#paideia.get(observer);return a?paideiaReport(a,this.#imitation.get(observer),c.tick):[];}
+ paideiaReconstruction(observer,model,options){const c=this.#intentioContext(observer),a=this.#paideia.get(observer);return a?paideiaReconstruction(a,this.#imitation.get(observer),c.h,c.tick,model,c.physiology,{...options,...c.policy}):null;}
+ paideiaDemonstration(observer,model,realization,subject,options){const c=this.#intentioContext(observer),a=this.#paideia.get(observer);return a?paideiaDemonstration(a,this.#imitation.get(observer),c.h,c.tick,model,realization,subject,c.physiology,{...options,...c.policy}):null;}
  livingTraditions(history,multiplex){requireValue(typeof this.#bridge.biologicalEvents==='function');return livingTraditions(history,multiplex,this.#bridge.biologicalEvents());}
  compositeHypotheses(observer,configuration,options){const c=this.#intentioContext(observer);return compositionHypotheses(c.h,c.tick,configuration,options);}
  hybridDemonstration(observer,creationId,sequence,subject,options){const c=this.#intentioContext(observer),a=this.#cultura.get(observer);return a?hybridDemonstration(a,this.#imitation.get(observer),c.h,c.tick,creationId,sequence,subject,c.physiology,{...options,...c.policy}):null;}
@@ -374,7 +383,7 @@ export class PerceptioSession {
   const rows=eventIds.map(id=>{const r=h.rows.find(x=>x.id===id&&x.subject===subject),s=r?.signals.find(x=>x.name===name&&x.unit===unit);requireValue(s);return {id,value:s.value,sigma:s.sigma};});
   return fuseIndependent(rows);
  }
- checkpoint(){const view=this.publicView();this.#sync(view);return {version:1,limit:this.#limit,tick:view.tick,capturedTick:this.#captured,bridge:this.#bridge.checkpoint(),histories:[...this.#memories.values()].map(m=>m.snapshot()),...(this.#instrumentLearning.size?{instrumentLearning:structuredClone([...this.#instrumentLearning.values()])}:{}),...(this.#cultura.size?{cultura:structuredClone([...this.#cultura.values()])}:{}),...(this.#physicalFabrication.size?{physicalFabrication:structuredClone([...this.#physicalFabrication.values()])}:{}),...(this.#fabricationLearning.size?{fabricationLearning:structuredClone([...this.#fabricationLearning.values()])}:{}),...(this.#creations.size?{creations:structuredClone([...this.#creations.values()])}:{}),...(this.#imitation.size?{imitation:structuredClone([...this.#imitation.values()])}:{}),...(this.#exploration.size?{exploration:structuredClone([...this.#exploration.values()])}:{}),...(this.#fides.size?{fides:structuredClone([...this.#fides.values()])}:{}),...(this.#agencies.size?{agencies:[...this.#agencies.values()].flatMap(books=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#inventions.size?{inventions:[...this.#inventions.values()].flatMap(books=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#concepts.size?{concepts:[...this.#concepts].flatMap(([,books])=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#forecasts.size?{forecasts:[...this.#forecasts].map(([observer,rows])=>({observer,rows:structuredClone(rows)}))}:{})};}
+ checkpoint(){const view=this.publicView();this.#sync(view);return {version:1,limit:this.#limit,tick:view.tick,capturedTick:this.#captured,bridge:this.#bridge.checkpoint(),histories:[...this.#memories.values()].map(m=>m.snapshot()),...(this.#paideia.size?{paideia:structuredClone([...this.#paideia.values()])}:{}),...(this.#synergia.size?{synergia:structuredClone([...this.#synergia.values()])}:{}),...(this.#instrumentLearning.size?{instrumentLearning:structuredClone([...this.#instrumentLearning.values()])}:{}),...(this.#cultura.size?{cultura:structuredClone([...this.#cultura.values()])}:{}),...(this.#physicalFabrication.size?{physicalFabrication:structuredClone([...this.#physicalFabrication.values()])}:{}),...(this.#fabricationLearning.size?{fabricationLearning:structuredClone([...this.#fabricationLearning.values()])}:{}),...(this.#creations.size?{creations:structuredClone([...this.#creations.values()])}:{}),...(this.#imitation.size?{imitation:structuredClone([...this.#imitation.values()])}:{}),...(this.#exploration.size?{exploration:structuredClone([...this.#exploration.values()])}:{}),...(this.#fides.size?{fides:structuredClone([...this.#fides.values()])}:{}),...(this.#agencies.size?{agencies:[...this.#agencies.values()].flatMap(books=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#inventions.size?{inventions:[...this.#inventions.values()].flatMap(books=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#concepts.size?{concepts:[...this.#concepts].flatMap(([,books])=>[...books.values()].map(m=>m.snapshot()))}:{}),...(this.#forecasts.size?{forecasts:[...this.#forecasts].map(([observer,rows])=>({observer,rows:structuredClone(rows)}))}:{})};}
  static restore(s,restoreBridge,sensor){
   requireValue(s?.version===1&&typeof restoreBridge==='function'&&Array.isArray(s.histories));
   const b=restoreBridge(s.bridge),session=new PerceptioSession(b,sensor,{limit:s.limit}),view=session.publicView();
@@ -395,6 +404,8 @@ export class PerceptioSession {
   if(s.physicalFabrication!==undefined){requireValue(Array.isArray(s.physicalFabrication)&&s.physicalFabrication.length<=live.size&&s.capturedTick!==null);for(const a of s.physicalFabrication){requireValue(live.has(a?.observer)&&session.#memories.has(a.observer)&&!session.#physicalFabrication.has(a.observer));assertPhysicalFabrication(a,a.observer,s.capturedTick);session.#physicalFabrication.set(a.observer,structuredClone(a));}}
   if(s.instrumentLearning!==undefined){requireValue(Array.isArray(s.instrumentLearning)&&s.instrumentLearning.length<=live.size&&s.capturedTick!==null);for(const a of s.instrumentLearning){requireValue(live.has(a?.observer)&&session.#memories.has(a.observer)&&!session.#instrumentLearning.has(a.observer));assertInstrumentLearning(a,a.observer,s.capturedTick);session.#instrumentLearning.set(a.observer,structuredClone(a));}}
   if(s.cultura!==undefined){requireValue(Array.isArray(s.cultura)&&s.cultura.length<=live.size&&s.capturedTick!==null);for(const a of s.cultura){requireValue(live.has(a?.observer)&&session.#imitation.has(a.observer)&&!session.#cultura.has(a.observer));assertCultura(a,session.#imitation.get(a.observer),s.capturedTick);session.#cultura.set(a.observer,structuredClone(a));}}
+  if(s.paideia!==undefined){requireValue(Array.isArray(s.paideia)&&s.paideia.length<=live.size&&s.capturedTick!==null);for(const a of s.paideia){requireValue(live.has(a?.observer)&&session.#imitation.has(a.observer)&&!session.#paideia.has(a.observer));assertPaideia(a,session.#imitation.get(a.observer),s.capturedTick);session.#paideia.set(a.observer,structuredClone(a));}}
+  if(s.synergia!==undefined){requireValue(Array.isArray(s.synergia)&&s.synergia.length<=live.size&&s.capturedTick!==null);for(const a of s.synergia){requireValue(live.has(a?.observer)&&session.#memories.has(a.observer)&&!session.#synergia.has(a.observer));assertSynergia(a,a.observer,s.capturedTick);session.#synergia.set(a.observer,structuredClone(a));}}
   session.#captured=s.capturedTick;return session;
  }
 }

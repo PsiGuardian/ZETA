@@ -1,0 +1,46 @@
+import {EventMemory,publicIndividuals} from './perceptio-events.mjs';
+import {fuseIndependent} from './perceptio-beliefs.mjs';
+const requireValue=b=>{if(!b)throw new RangeError('PERCEPTIO session');};
+// Trusted host wrapper around an existing native GameBridge. No new simulation laws.
+export class PerceptioSession {
+ #bridge; #sensor; #memories=new Map(); #limit; #captured=null;
+ constructor(bridge,sensor,{limit=64}={}){
+  requireValue(typeof bridge?.observe==='function'&&typeof bridge.step==='function'&&typeof bridge.checkpoint==='function'&&typeof sensor==='function'&&Number.isSafeInteger(limit)&&limit>0&&limit<=4096);
+  this.#bridge=bridge;this.#sensor=sensor;this.#limit=limit;
+ }
+ publicView(){return publicIndividuals(this.#bridge.observe());}
+ // Advance native time only. Sampling is explicit, at the exact current tick.
+ step(n=1){this.#bridge.step(n);this.#sync(this.publicView());return this.publicView();}
+ #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);}
+ capture(){
+  const view=this.publicView();requireValue(view.status==='available');if(this.#captured===view.tick)return {status:'already-captured',tick:view.tick};
+  const next=new Map();
+  for(const a of view.individuals){
+   const old=this.#memories.get(a.id);
+   // The sensor port, not the agent, selects accessible observations. No bridge state is passed.
+   const rows=this.#sensor({observer:a.id,tick:view.tick});requireValue(Array.isArray(rows)&&rows.length<=this.#limit);
+   const m=old?EventMemory.restore(old.snapshot(),()=>true):new EventMemory(a.id,()=>true,this.#limit);
+   for(const r of rows){requireValue(r?.tick===view.tick);m.ingest(r);}
+   next.set(a.id,m);
+  }
+  // All memories commit together; a failed sample leaves them unchanged.
+  this.#memories=next;this.#captured=view.tick;return {status:'captured',tick:view.tick};
+ }
+ // Private host access only. Do not expose this method as a public client projection.
+ privateHistory(observer){this.#sync(this.publicView());return this.#memories.get(observer)?.snapshot()??null;}
+ belief(observer,{subject,name,unit,eventIds,assumeIndependentStationary}={}){
+  requireValue(assumeIndependentStationary===true&&Array.isArray(eventIds)&&eventIds.length>0&&new Set(eventIds).size===eventIds.length);
+  const h=this.privateHistory(observer);requireValue(h);
+  const rows=eventIds.map(id=>{const r=h.rows.find(x=>x.id===id&&x.subject===subject),s=r?.signals.find(x=>x.name===name&&x.unit===unit);requireValue(s);return {id,value:s.value,sigma:s.sigma};});
+  return fuseIndependent(rows);
+ }
+ checkpoint(){const view=this.publicView();this.#sync(view);return {version:1,limit:this.#limit,tick:view.tick,capturedTick:this.#captured,bridge:this.#bridge.checkpoint(),histories:[...this.#memories.values()].map(m=>m.snapshot())};}
+ static restore(s,restoreBridge,sensor){
+  requireValue(s?.version===1&&typeof restoreBridge==='function'&&Array.isArray(s.histories));
+  const b=restoreBridge(s.bridge),session=new PerceptioSession(b,sensor,{limit:s.limit}),view=session.publicView();
+  requireValue(s.tick===view.tick&&(s.capturedTick===null||Number.isSafeInteger(s.capturedTick)&&s.capturedTick>=0&&s.capturedTick<=s.tick));
+  const live=new Set(view.individuals.map(a=>a.id));
+  for(const h of s.histories){requireValue(live.has(h?.observer)&&!session.#memories.has(h.observer)&&h.limit===s.limit&&s.capturedTick!==null&&h.rows?.every(r=>r.tick<=s.capturedTick));session.#memories.set(h.observer,EventMemory.restore(h,()=>true));}
+  session.#captured=s.capturedTick;return session;
+ }
+}

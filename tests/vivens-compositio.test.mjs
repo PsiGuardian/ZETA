@@ -3,7 +3,7 @@ import {ZetaGameBridge} from '../src/game-bridge.js';import {PerceptioSession} f
 import {imitationStepEvent,updateImitation} from '../src/imitatio.mjs';import {updateTraditionHistory} from '../src/traditio-activitas.mjs';import {updateMultiplex} from '../src/traditio-multiplex.mjs';
 import {livingTraditions} from '../src/traditio-vivens.mjs';import {compositionHypotheses,compositeObservation} from '../src/compositio-functionalis.mjs';import {explorationAffordanceEvent} from '../src/exploratio.mjs';
 test('VIVENS real native demographic renewal and corroborated synthetic sensor exchange after birth',()=>{
- const b=new ZetaGameBridge({worldId:'w',config:{biology:'vita-v1',seed:27,width:3,height:3,initialPopulation:24,maxPopulation:80,maxTicks:2048}});b.step(300);
+ const b=new ZetaGameBridge({worldId:'w',config:{biology:'vita-v1',seed:27,width:3,height:3,initialPopulation:24,maxPopulation:80,maxTicks:2048}});for(let i=0;i<300;i++)b.step(1);
  const life=b.biologicalEvents(),death=new Map(life.events.filter(e=>e.type==='death').map(e=>[e.organismId,e.tick]));
  const birth=life.events.find(e=>e.kind==='human'&&e.type==='birth'&&e.parents.some(p=>(death.get(p)??Infinity)>e.tick+1)&&(death.get(e.organismId)??Infinity)>e.tick+2&&e.tick+2<=life.tick);assert.ok(birth);
  const teacher=birth.parents.find(p=>(death.get(p)??Infinity)>birth.tick+1),child=birth.organismId,num=id=>Number(id.split(':').at(-1));
@@ -12,7 +12,7 @@ test('VIVENS real native demographic renewal and corroborated synthetic sensor e
  let c=updateImitation(null,child,[step(child,'model',birth.tick+1,num(teacher),2)],birth.tick+1);c=updateImitation(c,child,[step(child,'own',birth.tick+2,num(child),3)],birth.tick+2);
  let h=updateTraditionHistory(null,[a,c],birth.tick+2,[{learner:child,model:'model',realization:'own'}]);const m=updateMultiplex(null,h),r=livingTraditions(h,m,life);
  assert.equal(r.transmissions[0].relationship,'parent-to-child');assert.equal(r.transmissions[0].acrossGenerations,true);assert.ok(r.performances.find(p=>p.actor===child).generation>0);assert.ok(life.events.some(e=>e.type==='death'));
- const session=new PerceptioSession(b,()=>[]);session.capture();assert.deepEqual(session.livingTraditions(h,m),r);assert.deepEqual(session.imitationModels(session.publicView().individuals[0].id),[]);
+ const session=new PerceptioSession(b,()=>[]);session.capture();assert.deepEqual(session.livingTraditions(h,m),r);for(const person of session.publicView().individuals)assert.deepEqual(session.imitationModels(person.id),[]);
  const bad=structuredClone(life);bad.events=bad.events.filter(e=>e.organismId!==child);assert.throws(()=>livingTraditions(h,m,bad));
 });
 test('COMPOSITIO open joining graph requires local accessible endpoints, preserves unknown functions',()=>{

@@ -34,5 +34,5 @@ export function livingTraditions(history,multiplex,lifecycle){
 }
 // Adjacent biological stage samples are optional host diagnostics, not inferred age.
 export function observedGrowth(bridge,previous){
- check(typeof bridge?.biologicalChanges==='function');return bridge.biologicalChanges(previous).events.filter(e=>e.kind==='human'&&('growth' in e.fields||'stage' in e.fields)).map(cp);
+ check(typeof bridge?.biologicalChanges==='function');return bridge.biologicalChanges(previous).events.filter(e=>e.kind==='human'&&('growth' in e.fields||'stage' in e.fields)).map(x=>cp(x));
 }

@@ -12,7 +12,7 @@ function descriptor(g){
   if(seen.has(role))continue;const stack=[role],members=[];while(stack.length){const v=stack.pop();if(seen.has(v))continue;seen.add(v);members.push(v);for(const e of edges){if(e.a===v)stack.push(e.b);if(e.b===v)stack.push(e.a);}}
   components.push(members.sort(order));
  }
- return {roles:[...roles].sort(order),components,edges:edges.map(cp),massKg:g.parts.reduce((n,p)=>n+p.observedMassKg,0)};
+ return {roles:[...roles].sort(order),components,edges:edges.map(x=>cp(x)),massKg:g.parts.reduce((n,p)=>n+p.observedMassKg,0)};
 }
 export function compositeObservation(g){
  const d=descriptor(g);return {...d,revision:g.physicalRevision,worldId:g.worldId,configuration:cp(g),observedComposite:d.components.some(c=>c.length>1),functionalEquivalence:null,discoveredFunction:null};

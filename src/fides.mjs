@@ -65,7 +65,7 @@ export function assertFides(archive,observer,tick){check(archive?.observer===obs
 export function updateFides(previous,observer,events,tick){
  check(identity(observer)&&Array.isArray(events)&&nat(tick));
  if(previous!==null)assertFides(previous,observer,tick);
- const fresh=events.filter(isFidesEvent).map(copy).sort(sort);
+ const fresh=events.filter(isFidesEvent).map(r=>copy(r)).sort(sort);
  check(fresh.every(r=>r.tick===tick&&r.observer===observer));
  const archive={version:1,observer,rows:[...copy(previous?.rows??[]),...fresh]};
  assertFides(archive,observer,tick);return archive;

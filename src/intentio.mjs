@@ -1,7 +1,7 @@
 // INTENTIO candidate: compositional hypotheses from local experience; no physical executor.
 import {agendaCandidates,objectiveKey} from './sapientia.mjs';
 import {nativeExperimentalGoal} from './experimentum.mjs';
-import {structuralOffer,structuralSite} from './structura-intent.mjs';
+import {structuralOffer,structuralSite,observedStructuralLoss} from './structura-intent.mjs';
 const check=b=>{if(!b)throw RangeError('INTENTIO invalid local proposal');};
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/.test(x);
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
@@ -111,6 +111,7 @@ export function reviewIntentio(history,raw,frames,tick,physiology,policy={}){
  const result=(status,reason)=>({id:o.id,observer,tick,status,reason});
  if(tick>o.tick+9)return result('withdraw','expired');
  const state=available(physiology,policy);if(state==='vital')return result('withdraw','vital');if(state!=='available')return result('suspend',state);
+ if(observedStructuralLoss(rs,o,tick))return result('withdraw','observed-structural-loss');
  if(rs.some(r=>r.kind==='site-unavailable'&&[o.first.from,o.first.to,o.target].includes(r.subject)&&signal(r,'unavailable','boolean')===1))return result('withdraw','observed-unavailable');
  const c=contextFor(observer,frames,o);if(!c||!observedContext(rs,c.frame,o))return result('suspend','unobserved-context');
  const target=c.frame.context.sites.find(x=>x.id===o.target);

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {structuralSite,structuralOffer} from '../src/structura-intent.mjs';
-import {normalizeIntentio,intentioEvent,proposeIntentio,respondIntentio} from '../src/intentio.mjs';
+import {normalizeIntentio,intentioEvent,proposeIntentio,respondIntentio,reviewIntentio} from '../src/intentio.mjs';
 import {actioIntent,firstWitnessEvent} from '../src/actio.mjs';
 const A='w:human:1',B='w:human:2',goal={metric:'active-links',unit:'link'},phys={energy:90,hydration:90,rest:90,satiety:90};
 const first={operation:'bond',from:'a',to:'b',amount:1,unit:'link'},second={operation:'bond',from:'b',to:'c',amount:1,unit:'link'};
@@ -28,4 +28,11 @@ test('second bond still needs first link witness, current contact and local cons
  const r=actioIntent(h,episodes(second),o,[frame],6,phys);assert.equal(r.status,'ready');assert.deepEqual(r.structural,{eventId:'contact:b',materialSlot:'bc',areaM2:.005,thicknessM:.001});
  assert.equal(actioIntent({...h,rows:h.rows.filter(x=>x.id!==after.id)},episodes(second),o,[frame],6,phys).status,'await-first-observation');
  assert.equal(actioIntent({...h,rows:h.rows.filter(x=>x.id!=='contact:b')},episodes(second),o,[frame],6,phys).reason,'unobserved-structure');
+});
+
+test('current observed loss of a bound contribution withdraws the agreement, not a missing or unrelated link',()=>{
+ const loss={id:'loss:6',observer:B,tick:6,subject:'link-ab',kind:'structural-link-lost',signals:[sig('offer:'+o.id,'label',1),sig('from:a','label',1),sig('to:b','label',1),sig('lost','boolean',1)]};
+ assert.equal(reviewIntentio(history(B,6,[loss]),o,[frame],6,phys).reason,'observed-structural-loss');
+ assert.equal(reviewIntentio(history(B,6,[{...loss,tick:5}]),o,[frame],6,phys).status,'continue-hypothesis');
+ const other=structuredClone(loss);other.signals[0].name='offer:intentio:2:1:2';assert.equal(reviewIntentio(history(B,6,[other]),o,[frame],6,phys).status,'continue-hypothesis');
 });

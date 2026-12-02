@@ -16,3 +16,10 @@ export function structuralSite(rows,a){
 export function structuralOffer(o){
  return o.objective.unit==='link'&&o.objective.direction===1&&structuralAction(o.first)&&structuralAction(o.second);
 }
+
+// A loss event must be locally perceived and associated with this exact offer.
+// Its provenance is the trusted sensor, not the peer's promise or private journal.
+export function observedStructuralLoss(rows,o,tick){
+ if(!structuralOffer(o)||tick<o.tick+2)return false;
+ return rows.some(r=>r.tick===tick&&r.kind==='structural-link-lost'&&id(r.subject)&&exact(r,'offer:'+o.id,'label')===1&&exact(r,'lost','boolean')===1&&[o.first,o.second].some(a=>exact(r,'from:'+a.from,'label')===1&&exact(r,'to:'+a.to,'label')===1));
+}

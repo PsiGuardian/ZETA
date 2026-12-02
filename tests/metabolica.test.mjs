@@ -182,3 +182,41 @@ test('CULTURA retains personal intake associations beyond 16 frames; contextual 
  const prior=structuredClone(m);m=feed(m,29,11,true);assert.deepEqual(m,feed(prior,29,11,true));assert.equal(m.sustentatio.plans[0].candidates[0].source.bodyId,'near');
  assert.equal(assertCultura(m.cultura,m,[binding]),true);const bad=structuredClone(m.cultura);bad.individuals[0].rows.at(-1).outcome='improved';assert.throws(()=>assertCultura(bad,m,[binding]));
 });
+
+import {culturalLocality,assertCulturalTransfers} from '../src/cultura-vitalis.mjs';
+test('CULTURA three synthetic generations: renewed personal learning, durable transmission history and divergent preferences',()=>{
+ const ids=[1,3,5].map(i=>'w:human:'+i),roots=['a','c','e'],ends=['b','d','f'];
+ const bindings=ids.map((organismId,i)=>({organismId,actorId:roots[i],bodyId:roots[i],position:{x:0,z:i}}));
+ const agent=i=>({id:[1,3,5][i],cell:0,natura:{position:structuredClone(bindings[i].position),visited:[0]}});
+ const state={tick:20,agents:[agent(0),agent(1)],vita:{lineage:[{id:1,born:0,parents:[],death:null},{id:2,born:0,parents:[],death:20},{id:3,born:20,parents:[1,2],death:null},{id:4,born:0,parents:[],death:43}]},metrics:{migrations:0},auctoritas:initAuthority()},config={locomotionAuthority:'external-v1',subsistenceAuthority:'external-acquisition-v1',width:2,height:2},physics={natura:{cellAt:()=>0}};
+ // This fixture injects VITA-shaped births, not a native reproductive simulation.
+ const make=(tick,revision,i,b)=>{
+  const p=regionalPacket(),n=p.metabolism.vascularNetworks[0],root=roots[i],end=ends[i],map={a:root,b:end};
+  p.tick=tick;p.revision=revision;p.organismId=ids[i];p.metabolism.massKg=4+(88+b)/1000;p.metabolism.totals[1].liquidG=88+b;
+  for(const [j,g,min] of [[0,88,80],[1,b,40]]){const s=p.metabolism.segments[j],c=n.compartments[j];s.massKg=2+g/1000;s.constituents[1].liquidG=g;Object.assign(c,{minG:min,liquidG:g,deficitG:Math.max(0,min-g),capacityRemainingG:c.maxG-g,pressurePa:g*10});}
+  p.actorId=p.metabolism.actorId=p.metabolism.energy.actorId=n.actorId=n.perfusion.actorId=n.regeneration.actorId=root;
+  for(const rows of [p.metabolism.segments,n.compartments,n.perfusion.regions,n.regeneration.regions])for(const r of rows)r.bodyId=map[r.bodyId];
+  return p;
+ };
+ const next=(s,stocks,{intake=null,source='spring',encounter=null}={})=>{
+  const tick=s.tick,revision=tick-20,b=bindings.slice(0,stocks.length),intakes=intake===null?[]:[{version:1,scope:'w',tick,organismId:ids[intake],actorId:roots[intake],nativeReceiptId:'cvi-gen-'+tick,fromRevision:revision-1,revision,from:source,to:ends[intake],constituent:ref,phase:'liquid',grams:5,handlingWorkUJ:10,workCreditedUJ:0,energyConversion:null,biologicalCreditAuthorized:false}];
+  const batch={schema:1,worldId:'w',scope:'w',tick,revision,frame:'natura-world',rows:b.map(x=>({...x,command:null})),metabolicFeedback:{version:1,observations:stocks.map((g,i)=>make(tick,revision,i,g)),intakes,resources:b.flatMap(x=>['near','spring'].map((bodyId,i)=>({version:1,scope:'w',tick,revision,organismId:x.organismId,actorId:x.actorId,bodyId,constituent:ref,phase:'liquid',availableG:100,position:{x:i?3:1,z:0},frame:'natura-world',status:'observed'}))),vitalEncounters:encounter?[{version:1,scope:'w',tick,revision,a:ids[encounter[0]],b:ids[encounter[1]]}]:[],cultura:true}};
+  applyAuthority(s,prepareAuthority(s,config,physics,'w',batch));finishAuthority(s,[]);s.tick++;assertAuthority(s,config);return s.auctoritas.metabolic;
+ };
+ const boot=next(state,[5,5]);assert.ok(boot.cultura.individuals.every(i=>i.rows.length===0));
+ next(state,[10,5],{intake:0});let m=next(state,[15,5],{intake:0,encounter:[0,1]});assert.equal(m.hereditas.offers.length,1);
+ m=next(state,[15,5],{encounter:[0,1]});assert.equal(m.culturalTransfers.transfers.length,1);assert.equal(m.cultura.individuals[1].rows.length,0);
+ next(state,[15,10],{intake:1});next(state,[15,15],{intake:1});
+ while(state.tick<44)m=next(state,[15,15]);
+ assert.equal(m.vitalTradition.learners[1].practices.length,0);assert.equal(m.hereditas.provenance.length,0);assert.equal(m.culturalTransfers.transfers.length,1);
+ state.agents.push(agent(2));state.vita.lineage.push({id:5,born:44,parents:[3,4],death:null});
+ m=next(state,[15,15,12]);assert.equal(m.cultura.individuals[2].rows.length,0);assert.equal(m.vitalTradition.learners[2].practices.length,0);
+ m=next(state,[15,15,12],{encounter:[1,2]});assert.equal(m.hereditas.offers.length,1);
+ const restored=structuredClone(state);m=next(state,[15,15,12],{encounter:[1,2]});assert.deepEqual(m,next(restored,[15,15,12],{encounter:[1,2]}));
+ assert.equal(m.culturalTransfers.transfers.length,2);assert.deepEqual(m.culturalTransfers.transfers.map(r=>[r.offer.teacher,r.offer.learner,r.relationship]),[[ids[0],ids[1],'parent-to-child'],[ids[1],ids[2],'parent-to-child']]);assert.equal(m.cultura.individuals[2].rows.length,0);
+ m=next(state,[15,15,7],{intake:2});assert.equal(m.vitalTradition.plans[2].recommendation,null);
+ next(state,[15,15,12],{intake:2,source:'near'});m=next(state,[15,15,17],{intake:2,source:'near',encounter:[0,1]});
+ assert.equal(m.sustentatio.plans[2].candidates[0].source.bodyId,'near');
+ const report=culturalLocality(m);assert.deepEqual(report.groups.map(g=>g.practices.map(p=>[p.bodyId,p.independentSupporters.length])),[[['spring',2]],[['near',1]]]);
+ const bad=structuredClone(m.culturalTransfers);bad.transfers[0].relationship='non-parental';assert.throws(()=>assertCulturalTransfers(bad,m,{worldId:'w',lineage:state.vita.lineage}));
+});

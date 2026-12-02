@@ -96,3 +96,27 @@ export function culturalLocality(m){
  }
  return {version:1,scope:m.scope,tick:m.tick,revision:m.revision,groups,interpretation:'current attested encounter components and personal associations; not proof of culture or physical efficacy'};
 }
+
+// Durable social provenance is a host audit archive, not inherited knowledge.
+const transferKey=r=>JSON.stringify([r.heardTick,r.offer.teacher,r.offer.learner,r.offer.bodyId,r.offer.constituent.id,r.offer.constituent.revision]);
+const sortTransfers=(a,b)=>a.heardTick-b.heardTick||order(transferKey(a),transferKey(b));
+export function archiveCulturalTransfers(previous,current,ctx){
+ check(current?.cultura&&current.hereditas);
+ if(previous!==null)check(previous.version===1&&previous.scope===current.scope&&previous.tick===current.tick-1&&previous.revision<current.revision);
+ const fresh=current.hereditas.provenance.filter(r=>r.heardTick===current.tick);
+ const archive={version:1,scope:current.scope,tick:current.tick,revision:current.revision,startTick:previous?.startTick??current.tick,transfers:[...copy(previous?.transfers??[]),...copy(fresh)].sort(sortTransfers)};
+ assertCulturalTransfers(archive,current,ctx);return archive;
+}
+export function assertCulturalTransfers(archive,current,{worldId,lineage}){
+ check(archive?.version===1&&archive.scope===current.scope&&archive.tick===current.tick&&archive.revision===current.revision&&nat(archive.startTick)&&archive.startTick<=current.tick&&Array.isArray(archive.transfers)&&current.cultura&&current.hereditas&&Array.isArray(lineage));
+ const people=new Map(lineage.map(r=>[worldId+':human:'+r.id,r])),keys=new Set();let prior=null;
+ for(const r of archive.transfers){
+  const o=r.offer,a=people.get(o?.teacher),b=people.get(o?.learner);
+  check(o?.version===1&&o.kind==='liquid-source-hint'&&o.scope===current.scope&&a&&b&&o.teacher!==o.learner&&id(o.bodyId)&&ref(o.constituent)&&nat(o.tick)&&nat(o.revision)&&nat(r.heardTick)&&nat(r.heardRevision)&&o.tick===r.heardTick-1&&o.revision<r.heardRevision&&r.heardTick>=archive.startTick&&r.heardTick<=current.tick&&r.heardRevision<=current.revision&&a.born<o.tick&&b.born<o.tick&&(a.death===null||a.death>r.heardTick)&&(b.death===null||b.death>r.heardTick));
+  const relationship=b.parents.includes(a.id)?'parent-to-child':a.parents.includes(b.id)?'child-to-parent':'non-parental',k=transferKey(r);
+  check(r.relationship===relationship&&!keys.has(k)&&(!prior||sortTransfers(prior,r)<0));keys.add(k);prior=r;
+ }
+ check(eq(archive.transfers.filter(r=>r.heardTick===current.tick),current.hereditas.provenance.filter(r=>r.heardTick===current.tick).sort(sortTransfers)));
+ for(const r of current.hereditas.provenance)if(r.heardTick>=archive.startTick)check(archive.transfers.some(t=>eq(t,r)));
+ return true;
+}

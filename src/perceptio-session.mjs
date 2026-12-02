@@ -1,5 +1,6 @@
 import {chooseAgenda,summarizePractice,agendaCandidates,localRouteRequest} from './sapientia.mjs';
 import {localSkills,proposeCooperation,respondCooperation} from './societas.mjs';
+import {proposeIntentio,respondIntentio,reviewIntentio} from './intentio.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {InventionLab} from './inventio.mjs';
@@ -156,6 +157,11 @@ export class PerceptioSession {
   this.capture();const view=this.publicView(),a=view.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);
   return respondCooperation(h,this.#socialRows(observer),view.tick,a.physiology,this.#socialPolicy(observer));
  }
+ // INTENTIO is an optional local decision channel. The host must transport its proposals.
+ #intentioContext(observer){this.capture();const v=this.publicView(),a=v.individuals.find(x=>x.id===observer),h=this.privateHistory(observer);requireValue(a&&h);return {h,tick:v.tick,physiology:a.physiology,policy:this.#socialPolicy(observer),episodes:g=>this.#invention(observer,g)?.snapshot().rows??[]};}
+ intentioProposal(observer,frames){const c=this.#intentioContext(observer);return proposeIntentio(c.h,c.episodes,frames,c.tick,c.physiology,c.policy);}
+ intentioResponses(observer,frames){const c=this.#intentioContext(observer);return respondIntentio(c.h,c.episodes,frames,c.tick,c.physiology,c.policy);}
+ intentioReview(observer,offer,frames){const c=this.#intentioContext(observer);return reviewIntentio(c.h,offer,frames,c.tick,c.physiology,c.policy);}
  // Reports describe only this individual's own practice and identified witnesses.
  materialPractice(observer){this.#sync(this.publicView());const books=this.#inventions.get(observer);return summarizePractice(books?[...books.values()].flatMap(b=>b.snapshot().rows):[]);}
  materialTradition(observer,objective){

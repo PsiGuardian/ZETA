@@ -1,3 +1,5 @@
+import {metacognitivePreference} from './metacognitio.mjs';
+import {validateForecastTrials} from './praevisio.mjs';
 import {rememberResilienceAction} from './resilientia.js';
 import {CIRCULATIO_PROFILE,requireCirculation,updateCirculation,assertCirculationState,circulationScores,activateCirculation} from './circulatio.js';
 import {VITALIS_PROFILE,requireVitalis,initVitalis,beginVitalis,recordFood,recordDebit,recordTransfer,finishVitalis,deathVitalis,assertVitalis} from './vitalis.js';
@@ -186,13 +188,15 @@ export class ZetaEngine {
     for(const h of histories){const id=agents.get(h?.observer);if(id===undefined||rows.has(id)||!Array.isArray(h.rows)||h.rows.some(r=>!Number.isSafeInteger(r?.tick)||r.tick>s.tick))throw Error('ASSOCIATIO history');rows.set(id,associations(h,goal));}
     this._tick(null,rows);return this.summary();
   }
-  stepWithExperiments({worldId,histories,predictive=false,strategic=false,abstractive=false}={}){
+  stepWithExperiments({worldId,histories,predictive=false,strategic=false,abstractive=false,metacognitive=false,forecastTrials=[]}={}){
     const s=this.state;if(s.tick>=this.config.maxTicks||typeof worldId!=='string'||!worldId||!Array.isArray(histories)||histories.length>s.agents.length)throw Error('EXPERIMENTUM step');
     const agents=new Map(s.agents.map(a=>[worldId+':human:'+a.id,a])),rows=new Map();
     for(const h of histories){const a=agents.get(h?.observer);if(!a||rows.has(a.id)||!Array.isArray(h.rows)||h.rows.some(r=>!Number.isSafeInteger(r?.tick)||r.tick>s.tick))throw Error('EXPERIMENTUM history');nativeProbe(h,a,{eligible:[],draw:0});rows.set(a.id,h);}
-    if(typeof predictive!=='boolean'||typeof strategic!=='boolean'||typeof abstractive!=='boolean')throw Error('ABSTRACTIO mode');this._tick(null,null,rows,predictive,strategic,abstractive);return this.summary();
+    if(typeof predictive!=='boolean'||typeof strategic!=='boolean'||typeof abstractive!=='boolean'||typeof metacognitive!=='boolean'||!Array.isArray(forecastTrials)||forecastTrials.length>rows.size)throw Error('METACOGNITIO mode');
+    const metarows=new Map();for(const f of forecastTrials){const a=agents.get(f?.observer);if(!a||!rows.has(a.id)||metarows.has(a.id))throw Error('METACOGNITIO observer');metarows.set(a.id,validateForecastTrials(f.rows,4096,s.tick));}
+    this._tick(null,null,rows,predictive,strategic,abstractive,metacognitive?metarows:null);return this.summary();
   }
-  _tick(motor=null,associationRows=null,experimentRows=null,predictive=false,strategic=false,abstractive=false){
+  _tick(motor=null,associationRows=null,experimentRows=null,predictive=false,strategic=false,abstractive=false,metarows=null){
     const c=this.config,s=this.state,t=s.tick,m=s.metrics,epoch=Math.floor(t/c.period);
     if(this._epoch!==epoch){this._schedule=s.cells.map(x=>opportunity(c,epoch,x.id));this._epoch=epoch;}
     this._confluence?.begin(s);
@@ -231,13 +235,15 @@ export class ZetaEngine {
       // Existing cultural proposals have precedence; reproduction/social actions are not taught by this port.
       const association=!proposal&&!influence&&motor?.agentId!==a.id&&associationRows?.has(a.id)?proposeTrial(associationRows.get(a.id),{eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)])),curiosity:a.curiosity,draw:uniform(c.seed,9101,t,a.id,0)}):null;
       if(association){const i=ACTIONS.indexOf(association.operation),bias=.32*association.estimate*a.curiosity;scores[i]+=bias;if(trace)withoutOpportunity[i]+=bias;}
-      const experiment=!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeProbe(experimentRows.get(a.id),a,{eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)])),draw:uniform(c.seed,9102,t,a.id,0)}):null;
+      const meta=metarows&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?metacognitivePreference(experimentRows.get(a.id),a,{tick:t,eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)])),trials:metarows.get(a.id)??[],draw:uniform(c.seed,9103,t,a.id,0)}):null;
+      if(meta?.operation){const i=ACTIONS.indexOf(meta.operation);scores[i]+=meta.bias;if(trace)withoutOpportunity[i]+=meta.bias;}
+      const experiment=!meta&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeProbe(experimentRows.get(a.id),a,{eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)])),draw:uniform(c.seed,9102,t,a.id,0)}):null;
       if(experiment){const i=ACTIONS.indexOf(experiment.operation);scores[i]+=experiment.bias;if(trace)withoutOpportunity[i]+=experiment.bias;}
-      const strategy=strategic&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeStrategy(experimentRows.get(a.id),a,{tick:t,eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)]))}):null;
+      const strategy=!meta&&strategic&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeStrategy(experimentRows.get(a.id),a,{tick:t,eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)]))}):null;
       if(strategy){const i=ACTIONS.indexOf(strategy.operation);scores[i]+=strategy.bias;if(trace)withoutOpportunity[i]+=strategy.bias;}
-      const forecast=predictive&&!strategy&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeForecastPreference(experimentRows.get(a.id),a,{tick:t,eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)]))}):null;
+      const forecast=!meta&&predictive&&!strategy&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeForecastPreference(experimentRows.get(a.id),a,{tick:t,eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)]))}):null;
       if(forecast){const i=ACTIONS.indexOf(forecast.operation);scores[i]+=forecast.bias;if(trace)withoutOpportunity[i]+=forecast.bias;}
-      const concept=abstractive&&!strategy&&!forecast&&!experiment&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeConceptPreference(experimentRows.get(a.id),a,{eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)]))}):null;
+      const concept=!meta&&abstractive&&!strategy&&!forecast&&!experiment&&!proposal&&!association&&!influence&&motor?.agentId!==a.id&&experimentRows?.has(a.id)?nativeConceptPreference(experimentRows.get(a.id),a,{eligible:['forage','explore','experiment','rest'].filter(k=>Number.isFinite(scores[ACTIONS.indexOf(k)]))}):null;
       if(concept){const i=ACTIONS.indexOf(concept.operation);scores[i]+=concept.bias;if(trace)withoutOpportunity[i]+=concept.bias;}
       let chosen=0,best=-Infinity;for(let i=0;i<scores.length;i++){const value=scores[i]+rand(10+i)*.85;if(value>best){best=value;chosen=i;}}
       const baseline=chosen;
@@ -256,6 +262,7 @@ export class ZetaEngine {
       const visible=accessibleTokens(available,influence?.get('material-visibility')??0,k=>rand(200+k));
       const observed=visible[Math.floor(rand(32)*visible.length)];
       const known=a.knowledge.slice(),accessible=accessibleTokens(known,influence?.get('memory-access')??0,k=>rand(100+k)),one=accessible[Math.floor(rand(33)*accessible.length)],two=accessible[Math.floor(rand(34)*accessible.length)];
+      if(trace&&meta)this.lastTrace.metacognitio={...meta,selected:meta.operation===ACTIONS[chosen]};
       if(trace&&concept)this.lastTrace.abstractio={operation:concept.operation,goal:concept.goal,evidence:concept.evidence,bias:concept.bias,selected:ACTIONS[chosen]===concept.operation};
       if(trace&&strategy)this.lastTrace.strategia={operation:strategy.operation,metric:strategy.metric,steps:strategy.steps.map(x=>x.operation),bias:strategy.bias,selected:ACTIONS[chosen]===strategy.operation};
       if(trace&&forecast)this.lastTrace.praevisio={operation:forecast.operation,probability:forecast.probability,bias:forecast.bias,selected:ACTIONS[chosen]===forecast.operation};

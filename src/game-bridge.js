@@ -82,7 +82,7 @@ export class ZetaGameBridge {
     return this.observe();
   }
   // Opt-in host entry point; intentionally absent from the legacy worker/SDK command table.
-  stepWithExperiments(histories,{predictive=false,strategic=false,abstractive=false}={}){this.#engine.stepWithExperiments({worldId:this.#worldId,histories,predictive,strategic,abstractive});this.#refresh();return this.observe();}
+  stepWithExperiments(histories,{predictive=false,strategic=false,abstractive=false,metacognitive=false,forecastTrials=[]}={}){this.#engine.stepWithExperiments({worldId:this.#worldId,histories,predictive,strategic,abstractive,metacognitive,forecastTrials});this.#refresh();return this.observe();}
   stepWithAssociations(histories,goal){this.#engine.stepWithAssociations({worldId:this.#worldId,histories,goal});this.#refresh();return this.observe();}
   motorStep(command){
     keysOnly(command,['agentId','action','targetCell','peerId','position']);

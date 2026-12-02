@@ -1,3 +1,4 @@
+import {assessKnowledge} from './metacognitio.mjs';
 import {ConceptMemory} from './abstractio.mjs';
 import {EventMemory,publicIndividuals} from './perceptio-events.mjs';
 import {planProbe} from './experimentum.mjs';
@@ -16,14 +17,14 @@ export class PerceptioSession {
  step(n=1){this.#bridge.step(n);this.#sync(this.publicView());return this.publicView();}
  // The native engine remains the decision owner. Capture happens before its next tick.
  stepAssociated(goal){requireValue(typeof this.#bridge.stepWithAssociations==='function');this.capture();this.#bridge.stepWithAssociations([...this.#memories.values()].map(m=>m.snapshot()),goal);const view=this.publicView();this.#sync(view);return view;}
- stepExperimental({predictive=false,strategic=false,abstractive=false}={}){
-  requireValue(typeof predictive==='boolean'&&typeof strategic==='boolean'&&typeof abstractive==='boolean');
+ stepExperimental({predictive=false,strategic=false,abstractive=false,metacognitive=false}={}){
+  requireValue(typeof predictive==='boolean'&&typeof strategic==='boolean'&&typeof abstractive==='boolean'&&typeof metacognitive==='boolean');
   requireValue(typeof this.#bridge.stepWithExperiments==='function');
   this.capture();
   const before=publicIndividuals(this.#bridge.observe());
   const prepared=new Map();
-  if(predictive)for(const a of before.individuals){const m=this.#memories.get(a.id);if(m)prepared.set(a.id,prepareNativeForecast(m.snapshot(),a.physiology,before.tick));}
-  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic,abstractive});
+  if(predictive||metacognitive)for(const a of before.individuals){const m=this.#memories.get(a.id);if(m)prepared.set(a.id,prepareNativeForecast(m.snapshot(),a.physiology,before.tick));}
+  const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic,abstractive,metacognitive,forecastTrials:metacognitive?[...this.#forecasts].filter(([observer])=>this.#memories.has(observer)).map(([observer,rows])=>({observer,rows:structuredClone(rows)})):[]});
   const after=publicIndividuals(observation);
   const old=new Map(before.individuals.map(a=>[a.id,a])),actions=new Map(observation.agents.map(a=>[observation.worldId+':human:'+a.id,a.action]));
   // Only an individual's own vital measurements; no audit provenance, hidden environment or other minds.
@@ -36,7 +37,7 @@ export class PerceptioSession {
    m.ingest({id:subject+':outcome',observer:a.id,subject,kind:'self-outcome:'+operation,tick:after.tick,signals:signals(a)});
    if(prepared.has(a.id)){const trial=settleNativeForecast(prepared.get(a.id),operation,a.physiology,after.tick);if(trial){const rows=this.#forecasts.get(a.id)??[];rows.push(trial);if(rows.length>this.#limit)rows.shift();this.#forecasts.set(a.id,rows);}}
   }
-  this.#sync(after);if(abstractive)for(const a of after.individuals){const h=this.#memories.get(a.id)?.snapshot();if(h)for(const metric of ['energy','hydration','rest','satiety'])if(Number.isFinite(a.physiology[metric]))this.#learnConcept(a.id,{metric,unit:'native-vital-point'},h,true);}
+  this.#sync(after);if(abstractive||metacognitive)for(const a of after.individuals){const h=this.#memories.get(a.id)?.snapshot();if(h)for(const metric of ['energy','hydration','rest','satiety'])if(Number.isFinite(a.physiology[metric]))this.#learnConcept(a.id,{metric,unit:'native-vital-point'},h,true);}
   return after;
  }
  #sync(view){const live=new Set(view.individuals.map(a=>a.id));for(const id of this.#memories.keys())if(!live.has(id))this.#memories.delete(id);for(const id of this.#forecasts.keys())if(!live.has(id))this.#forecasts.delete(id);for(const id of this.#concepts.keys())if(!live.has(id))this.#concepts.delete(id);}
@@ -58,6 +59,7 @@ export class PerceptioSession {
  privateHistory(observer){this.#sync(this.publicView());return this.#memories.get(observer)?.snapshot()??null;}
  // Private decision-support query. No mutation, motor command or automatic success.
  experiment(observer,goal,options){const h=this.privateHistory(observer);requireValue(h);return planProbe(h,goal,options);}
+ metacognitiveReport(observer,goal,operations){const h=this.privateHistory(observer);requireValue(h);return assessKnowledge(h,goal,{tick:this.publicView().tick,operations,trials:this.#forecasts.get(observer)??[]});}
  onlineForecastReport(observer){this.#sync(this.publicView());return this.#forecasts.has(observer)?onlineForecastAudit(this.#forecasts.get(observer)):null;}
  forecastReport(observer,goal,options){const h=this.privateHistory(observer);requireValue(h);return forecastAudit(h,goal,options);}
  // Private concept learning; source is the observer's admitted history only.

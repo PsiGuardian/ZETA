@@ -52,6 +52,8 @@ function plans(tracks,regulation){
     const free=r.maxG-r.liquidG;
     if(free>0&&r.liquidG>r.minG&&Number.isFinite(rate)&&rate>0&&free/rate<=1)preventive.push({kind:'request-excretion-review',stage:'evacuation',networkId:r.networkId,bodyId:r.bodyId,constituent:copy(r.constituent),remainingCapacityG:free,observedFillRateGps:rate,estimatedTimeToCapacityS:free/rate,destinationObserved:false,status:'proposed',basis:'linear extrapolation, not a physical guarantee'});
    }
+   const samples=regulation?.tracks.find(x=>x.organismId===t.organismId&&x.actorId===t.actorId)?.samples??[],r0=samples.at(-2),r1=samples.at(-1);
+   if(r0?.tick===prev.tick&&r1?.tick===last.tick&&r1.physicalTimeS>r0.physicalTimeS)for(const networkId of report?.noFlow??[])if(r0.cycles.some(c=>c.networkId===networkId&&c.flowStatus==='no-flow-cycle'))preventive.push({kind:'request-circulation-review',stage:'distribution',networkId,observedNoFlowSamples:2,status:'proposed',basis:'two adjacent native no-flow observations; no inference of rupture'});
    for(const r of report?.regions??[]){
     if(r.damage!==null&&r.damageChange>0)preventive.push({kind:'request-repair-review',stage:'repair',networkId:r.networkId,bodyId:r.bodyId,damage:r.damage,observedDamageChange:r.damageChange,status:'proposed'});
     if(r.liquid.changePerS>0&&r.liquid.persistent)preventive.push({kind:'request-circulation-review',stage:'distribution',networkId:r.networkId,bodyId:r.bodyId,observedDeficitG:r.liquid.deficit,observedDeficitRateGps:r.liquid.changePerS,status:'proposed'});
@@ -67,7 +69,14 @@ function plans(tracks,regulation){
    g[a.outcome]++;g.receiptIds.push(...a.receiptIds);groups.set(k,g);
   }
   const responses=[...groups.entries()].sort((a,b)=>order(a[0],b[0])).map(([,g])=>({...g,receiptIds:g.receiptIds.sort(order),interpretation:'observational association, not causal efficacy'}));
-  return {organismId:t.organismId,actorId:t.actorId,tick:last.tick,revision:last.revision,status:last.motorPassive?'passive':tasks.length||preventive.length?'maintenance-proposed':'monitoring',tasks,closed,preventive,responses};
+  const resourceNeeds=[];
+  for(const t of tasks){
+   const e=t.evidence;
+   if(t.kind==='seek-liquid'&&ref(e.constituent)&&nat(e.deficitG)&&e.deficitG>0)resourceNeeds.push({kind:'liquid',networkId:e.networkId,constituent:copy(e.constituent),deficitG:e.deficitG,sourceObserved:false});
+   if(t.kind==='seek-energy'&&nat(e.reserveDeficitUJ)&&e.reserveDeficitUJ>0)resourceNeeds.push({kind:'energy',reserveDeficitUJ:e.reserveDeficitUJ,sourceObserved:false});
+   if(t.kind==='request-repair'&&ref(e.material))resourceNeeds.push({kind:'repair-material-review',networkId:e.networkId,bodyId:e.bodyId,constituent:copy(e.material),sourceObserved:false});
+  }
+  return {organismId:t.organismId,actorId:t.actorId,tick:last.tick,revision:last.revision,status:last.motorPassive?'passive':tasks.length||preventive.length?'maintenance-proposed':'monitoring',tasks,closed,preventive,resourceNeeds,responses};
  });
 }
 export function updatePerennitas(previous,current){

@@ -33,3 +33,9 @@ test('bounded 1024-barrier cognitive maintenance replay and current snapshot cor
  const current=frame(1023,{stock:25,residue:23}),bad=structuredClone(m);bad.plans[0].status='executed';assert.throws(()=>assertPerennitas(bad,current));
  assert.equal(assertPerennitas(m,current),true);
 });
+
+test('two native no-flow reports yield review, never a diagnosis of rupture',()=>{
+ const sample=(tick)=>({tick,revision:tick+1,physicalTimeS:tick,regions:[],cycles:[{networkId:'n',phase:tick?'contraction':'relaxation',flowStatus:'no-flow-cycle'}],motorPassive:false,intakes:[],seekLiquid:[],seekEnergy:false});
+ const a=step(null,frame(0)),c=frame(1);c.regulation={tracks:[{organismId:id,actorId:'a',samples:[sample(0),sample(1)]}]};
+ const b=step(a,c),r=b.plans[0].preventive.find(x=>x.observedNoFlowSamples===2);assert.equal(r.kind,'request-circulation-review');assert.equal(r.status,'proposed');
+});

@@ -42,3 +42,35 @@ test('homeostatic intentions are attached to current feedback and restored deter
  const next={...p,tick:2,revision:3},opts={...b,tick:2,revision:3,previousRevision:2},feed={...f,observations:[next]};
  assert.deepEqual(receiveMetabolicFeedback(m,feed,opts),receiveMetabolicFeedback(structuredClone(m),feed,opts));
 });
+
+import {assertPerennitas} from '../src/perennitas.mjs';
+import {initAuthority,prepareAuthority,applyAuthority,finishAuthority,assertAuthority} from '../src/auctoritas.mjs';
+test('PERENNITAS uses confirmed intake associations without treating them as causal or physical authorization',()=>{
+ const make=(tick,revision,a,b)=>{
+  const p=regionalPacket(),n=p.metabolism.vascularNetworks[0];
+  p.tick=tick;p.revision=revision;p.metabolism.massKg=4+(a+b)/1000;p.metabolism.totals[1].liquidG=a+b;
+  for(const [i,g,min] of [[0,a,80],[1,b,40]]){
+   const s=p.metabolism.segments[i],c=n.compartments[i];s.massKg=2+g/1000;s.constituents[1].liquidG=g;
+   Object.assign(c,{minG:min,liquidG:g,deficitG:Math.max(0,min-g),capacityRemainingG:c.maxG-g,pressurePa:g*10});
+  }
+  return p;
+ };
+ const binding={organismId:packet.organismId,actorId:'a',bodyId:'a'};
+ const feed=(previous,tick,revision,previousRevision,a,b,intakes=[])=>receiveMetabolicFeedback(previous,{version:1,observations:[make(tick,revision,a,b)],intakes},{scope:'w',tick,revision,previousRevision,bindings:[binding]});
+ const intake=(tick,revision,grams)=>({version:1,scope:'w',tick,organismId:binding.organismId,actorId:'a',nativeReceiptId:'in-'+tick,fromRevision:revision-1,revision,from:'source',to:'b',constituent:ref,phase:'liquid',grams,handlingWorkUJ:10,workCreditedUJ:0,energyConversion:null,biologicalCreditAuthorized:false});
+ const a=feed(null,1,2,0,88,12),b=feed(a,2,3,2,88,22,[intake(2,3,10)]),c=feed(b,3,4,3,98,17,[intake(3,4,5)]);
+ const first=a.perennitas.plans[0],last=c.perennitas.plans[0],r=last.responses.find(x=>x.kind==='liquid-intake');
+ assert.equal(first.resourceNeeds.find(x=>x.kind==='liquid').deficitG,20);assert.equal(first.resourceNeeds.find(x=>x.kind==='liquid').sourceObserved,false);
+ assert.equal(r.improved,1);assert.equal(r.worsened,1);assert.equal(r.unchanged,0);assert.deepEqual(r.receiptIds,['in-2','in-3']);
+ assert.equal(last.tasks.find(x=>x.kind==='seek-liquid').consecutiveObservations,3);
+ assert.equal(assertPerennitas(c.perennitas,c),true);assert.deepEqual(c,feed(structuredClone(b),3,4,3,98,17,[intake(3,4,5)]));
+ const bad=structuredClone(c.perennitas);bad.plans[0].responses[0].improved++;assert.throws(()=>assertPerennitas(bad,c));
+});
+test('PERENNITAS is checkpointed by AUCTORITAS, replays exactly and rejects a fabricated plan',()=>{
+ const agent={id:1,cell:0,natura:{position:{x:1,z:1},visited:[0],activity:'rest',lastReceipt:null}},state={tick:0,agents:[agent],metrics:{migrations:0},auctoritas:initAuthority()},config={locomotionAuthority:'external-v1',subsistenceAuthority:'external-acquisition-v1',width:2,height:2},physics={natura:{cellAt:()=>0}};
+ const batch=(tick,revision)=>({schema:1,worldId:'w',scope:'w',tick,revision,frame:'natura-world',rows:[{organismId:packet.organismId,actorId:'a',bodyId:'a',position:{x:1,z:1},command:null}],metabolicFeedback:{version:1,observations:[{...regionalPacket(),tick,revision}],intakes:[]}});
+ const next=(s,b)=>{applyAuthority(s,prepareAuthority(s,config,physics,'w',b));finishAuthority(s,[]);s.tick++;assertAuthority(s,config);};
+ next(state,batch(0,0));const restored=structuredClone(state);next(state,batch(1,1));next(restored,batch(1,1));assert.deepEqual(state,restored);
+ const plan=state.auctoritas.metabolic.perennitas.plans[0];assert.equal(plan.tasks.find(x=>x.kind==='request-repair').consecutiveObservations,2);
+ const bad=structuredClone(state);bad.auctoritas.metabolic.perennitas.plans[0].tasks[0].status='executed';assert.throws(()=>assertAuthority(bad,config));
+});

@@ -20,3 +20,24 @@ Douze presets partiels, huit nouveaux. Cinq nouveaux canaux natifs, port SPECTRU
 
 ## KINESIS — 1.9.5
 Port moteur KINESIS : sélection native, arbitrage et épisode exécuté après reçu physique injecté. À poursuivre : contacts dynamiques, imitation apprise et animation de corps entier selon les responsabilités du moteur.
+
+## Cycle autonome — Intelligence et émergence technologique (2 décembre 2026)
+
+Le mandat [MISSION.md](MISSION.md) complète le cycle historique. La cible historique EMERGENCE demeure un objectif de civilisation ouverte ; SAPIENTIA désigne la stabilisation cognitive envisagée pour 2.0.0, et non une preuve d'émergence. Version actuelle constatée : 1.18.0. Les versions suivantes sont des cibles.
+
+| Version | Jalon | Livrable et critère de sortie |
+|---|---|---|
+| 1.19.0 | PERCEPTIO | Identité persistante et projections autorisées ; observations partielles, mémoire bornée et absence de fuite cognitive |
+| 1.20.0 | ASSOCIATIO | Association action/résultat et mémoire de démonstrations ; aucun acquis automatique |
+| 1.21.0 | EXPERIMENTUM | Hypothèses et essais autonomes d'intentions matérielles ; refus et contre-exemples conservés |
+| 1.22.0 | PRAEVISIO | Prédiction et calibration avant observation du résultat |
+| 1.23.0 | STRATEGIA | Composition d'intentions matérielles et révision après échec |
+| 1.24.0 | ABSTRACTIO | Transfert à des matériaux, objets et situations non rencontrés |
+| 1.25.0 | METACOGNITIO | Incertitude, contradictions, oubli et correction |
+| 1.26.0 | INVENTIO | Reproduction, amélioration et détournement de techniques sans catalogue fermé |
+| 1.27.0 | INTELLIGENTIA | Enseignement, transmission sélective, coopération et spécialisation |
+| 2.0.0 | SAPIENTIA | Architecture générique stabilisée ; institutions, langues et émergence ouverte évaluées, jamais présumées |
+
+CONSCIENTIA : cas d'étude transversal de découverte d'anomalies, sans connaissance de l'origine Ψ. AETAS et OECONOMIA demeurent des cas d'intégration et leurs travaux sont préservés. Réutiliser VITA, COGNITION, KINESIS, LOGOS, LINGUA, ECHO, CAUSA, TRADITIO et les modules sociaux plutôt que les dupliquer.
+
+Recette pierres/boue : premiers essais contrôlés dès que les ports matériels et perceptifs sont disponibles ; campagne libre après INVENTIO/INTELLIGENTIA. Comparer témoins sans démonstration, échecs, non-apprentissage, perte et solutions alternatives. Aucune version livrée avant tests autonomes et documentation des limites.

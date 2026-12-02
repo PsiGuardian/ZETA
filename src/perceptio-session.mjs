@@ -14,6 +14,7 @@ import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
+import {demonstrationProposal,traditionReconstruction,updateTraditionHistory} from './traditio-activitas.mjs';
 import {isImitationEvent,updateImitation,assertImitation,imitationModels,imitationCandidates,chooseImitation,compareImitation} from './imitatio.mjs';
 import {behavioralPreferences,preferenceCandidates,openPreferredActivity} from './praeferentia.mjs';
 import {isExplorationEvent,updateExploration,assertExploration,explorationCandidates,openExploration,explorationReport} from './exploratio.mjs';
@@ -186,6 +187,10 @@ export class PerceptioSession {
  creationCandidates(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);const a=this.#imitation.get(observer);return a?creationCandidates(a,h,this.publicView().tick):[];}
  privateCreations(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);return structuredClone(this.#creations.get(observer)?.rows??[]);}
  openCreation(observer,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);if(!a)return null;const next=openCreation(a,this.#exploration.get(observer)??null,this.#creations.get(observer)??null,c.h,c.tick,c.physiology,{...options,...c.policy});if(next.creation)this.#creations.set(observer,next.archive);return next.creation;}
+ traditionDemonstration(observer,sequence,subject,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);return a?demonstrationProposal(a,c.h,c.tick,sequence,subject,c.physiology,{...options,...c.policy}):null;}
+ traditionReconstruction(observer,model,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);return a?traditionReconstruction(a,c.h,c.tick,model,c.physiology,{...options,...c.policy}):null;}
+ // Host-only historical archive, not a sensor or cognition input.
+ traditionHistory(previous=null,links=[]){this.capture();return updateTraditionHistory(previous,[...this.#imitation.values()],this.publicView().tick,links);}
  imitationModels(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);const a=this.#imitation.get(observer);return a?imitationModels(a,this.publicView().tick):[];}
  imitationCandidates(observer){this.capture();const h=this.privateHistory(observer);requireValue(h);const a=this.#imitation.get(observer);return a?imitationCandidates(a,h,this.publicView().tick):[];}
  imitationProposal(observer,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);return a?chooseImitation(a,c.h,c.tick,c.physiology,{...options,...c.policy}):null;}

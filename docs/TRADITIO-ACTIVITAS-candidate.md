@@ -1,0 +1,5 @@
+# TRADITIO ACTIVITAS A — 1.28.0 candidate
+TRD-01: PARTICIPATIO CI 340/340.
+TRD-02/06/07/08/09 partial: host-managed archive of complete sensor-attested self sequences; survives loss of source observer if caller retains archive. Explicit association requires earlier local witness and later personal complete realization, same source identifier and corroborating self observations with overlapping measurement intervals. No inferred causal transmission or automatic access to archive. Three successive performers in synthetic fixture, not verified biological generations. Gap report measures observation gaps, not extinction.
+TRD-03..05: native session queries for voluntary re-demonstration of personally observed activity and local IMITATIO reconstruction; current affordances and physiology, busy/control, willingness/draw required. No dispatch or execution. No physical authentication; source identifiers must be correlated by trusted sensor.
+TRD-10: three tests, pending CI. Historical archive persists externally; no segmentation or native checkpoint extension. No version bump.

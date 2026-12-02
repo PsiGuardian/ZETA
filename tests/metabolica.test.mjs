@@ -108,3 +108,29 @@ test('SUSTENTATIO adapts a local source preference after two unfavorable receipt
  const plan=c.sustentatio.plans[0];assert.equal(plan.responses[0].worsened,2);assert.equal(plan.candidates[0].source.bodyId,'far');assert.equal(plan.candidates[0].accessConfirmed,false);
  assert.deepEqual(c,feed(structuredClone(b),3,4,3,90,2,[receipt(3,4)]));
 });
+
+import {offerVitalPractice,assertVitalTradition,vitalPracticeDestination} from '../src/traditio-vitalis.mjs';
+test('TRADITIO VITALIS from personal native-receipt associations to bilateral hint, own adverse result and exact replay',()=>{
+ const teacher='w:human:1',learner='w:human:2';
+ const bindings=[{organismId:teacher,actorId:'a',bodyId:'a',position:{x:0,z:0}},{organismId:learner,actorId:'c',bodyId:'c',position:{x:0,z:1}}];
+ const make=(tick,revision,i,b)=>{
+  const p=regionalPacket(),n=p.metabolism.vascularNetworks[0];
+  p.tick=tick;p.revision=revision;p.organismId=bindings[i].organismId;p.metabolism.massKg=4+(88+b)/1000;p.metabolism.totals[1].liquidG=88+b;
+  for(const [j,g,min] of [[0,88,80],[1,b,40]]){const s=p.metabolism.segments[j],c=n.compartments[j];s.massKg=2+g/1000;s.constituents[1].liquidG=g;Object.assign(c,{minG:min,liquidG:g,deficitG:Math.max(0,min-g),capacityRemainingG:c.maxG-g,pressurePa:g*10});}
+  if(i===1){const map={a:'c',b:'d'};p.actorId=p.metabolism.actorId=p.metabolism.energy.actorId=n.actorId=n.perfusion.actorId=n.regeneration.actorId='c';for(const rows of [p.metabolism.segments,n.compartments,n.perfusion.regions,n.regeneration.regions])for(const r of rows)r.bodyId=map[r.bodyId];}
+  return p;
+ };
+ const source=(tick,revision,b,bodyId,x)=>({version:1,scope:'w',tick,revision,organismId:b.organismId,actorId:b.actorId,bodyId,constituent:ref,phase:'liquid',availableG:100,position:{x,z:0},frame:'natura-world',status:'observed'});
+ const receipt=(tick,revision,i)=>({version:1,scope:'w',tick,organismId:bindings[i].organismId,actorId:bindings[i].actorId,nativeReceiptId:'tvi-'+tick,fromRevision:revision-1,revision,from:'spring',to:i?'d':'b',constituent:ref,phase:'liquid',grams:5,handlingWorkUJ:10,workCreditedUJ:0,energyConversion:null,biologicalCreditAuthorized:false});
+ const feed=(previous,tick,revision,previousRevision,a,b,intakes=[],vitalExchanges=[])=>receiveMetabolicFeedback(previous,{version:1,observations:[make(tick,revision,0,a),make(tick,revision,1,b)],intakes,resources:bindings.flatMap(b=>[source(tick,revision,b,'near',1),source(tick,revision,b,'spring',3)]),vitalExchanges},{scope:'w',tick,revision,previousRevision,bindings});
+ const a=feed(null,1,2,0,5,12),b=feed(a,2,3,2,10,12,[receipt(2,3,0)]),c=feed(b,3,4,3,15,12,[receipt(3,4,0)]);
+ const offer=offerVitalPractice(c,teacher,learner,'spring',ref);assert.ok(offer);
+ const exchange={offer,teacherConsent:true,learnerConsent:true,localEncounterAttested:true};
+ const d=feed(c,4,5,4,15,12,[],[exchange]);
+ assert.deepEqual(d.vitalTradition.learners[1].practices[0].outcomes,[]);assert.deepEqual(vitalPracticeDestination(d.vitalTradition,learner,{tick:4,revision:5}),{x:3,z:0});assert.equal(d.sustentatio.plans[1].candidates[0].source.bodyId,'near');
+ assert.equal(offerVitalPractice(d,learner,teacher,'spring',ref),null);
+ const e=feed(d,5,6,5,15,7,[receipt(5,6,1)]);
+ assert.deepEqual(e.vitalTradition.learners[1].practices[0].outcomes,[{receiptId:'tvi-5',outcome:'worsened',tick:5}]);assert.equal(e.vitalTradition.plans[1].recommendation,null);assert.deepEqual(e.vitalTradition.plans[1].costs,[{receiptId:'tvi-5',grams:5,handlingWorkUJ:10,workCreditedUJ:0}]);
+ assert.equal(assertVitalTradition(e.vitalTradition,e),true);assert.deepEqual(e,feed(structuredClone(d),5,6,5,15,7,[receipt(5,6,1)]));
+ assert.equal(e.receiptIds.length,3);const bad=structuredClone(e.vitalTradition);bad.learners[1].practices[0].outcomes[0].outcome='improved';assert.throws(()=>assertVitalTradition(bad,e));
+});

@@ -45,7 +45,7 @@ function derive(m,learners){
    const c=p?.candidates[0];
    if(!c||!eq(c.source.constituent,r.constituent)||c.source.observedPreference!==0||(source.availableG>=c.deficitG)!==(c.source.availableG>=c.deficitG)||personal(m,l.organismId,r.bodyId,r.constituent).some(q=>q.worsened>0))continue;
    // At most a neutral tie-break; personal positive or negative evidence wins.
-   if(personal(m,l.organismId,r.bodyId,r.constituent).some(q=>q.improved>0))continue;
+   if(personal(m,l.organismId,r.bodyId,r.constituent).some(q=>q.improved>0)||personal(m,l.organismId,c.source.bodyId,c.source.constituent).some(q=>q.improved>0))continue;
    recommendations.push({bodyId:r.bodyId,constituent:copy(r.constituent),position:copy(source.position),teacher:r.teacher,status:'testimony-proposed',accessConfirmed:false});
   }
   recommendations.sort((a,b)=>order(a.bodyId,b.bodyId)||order(a.teacher,b.teacher));
@@ -86,7 +86,9 @@ export function assertVitalTradition(memory,current){
    check(id(r.teacher)&&r.teacher!==l.organismId&&id(r.bodyId)&&ref(r.constituent)&&nat(r.heardTick)&&r.heardTick<=current.tick&&current.tick-r.heardTick<=TTL&&nat(r.heardRevision)&&r.heardRevision<=current.revision&&Array.isArray(r.outcomes)&&r.outcomes.length<=TTL*64&&new Set(r.outcomes.map(o=>o.receiptId)).size===r.outcomes.length);
    for(const o of r.outcomes)check(ids.has(o.receiptId)&&nat(o.tick)&&o.tick>r.heardTick&&o.tick<=current.tick&&['improved','worsened','unchanged'].includes(o.outcome));
    if(r.heardTick<current.tick)check(eq(r.outcomes.filter(o=>o.tick===current.tick),ownOutcomes(current,l.organismId,r)));
-   else check(!r.outcomes.length&&r.heardRevision===current.revision);
+   else {const teacher=track(current,r.teacher);
+    check(!r.outcomes.length&&r.heardRevision===current.revision&&teacher&&view(current,r.teacher)?.motorPassive===false&&view(current,l.organismId)?.motorPassive===false&&near(teacher.frames.at(-1),t.frames.at(-1))&&visible(t,r.bodyId,r.constituent));
+   }
   }
  }
  check(eq(memory.plans,derive(current,memory.learners)));return true;

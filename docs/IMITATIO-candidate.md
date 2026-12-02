@@ -1,0 +1,7 @@
+# IMITATIO A — ZETA 1.28.0 candidate
+
+IMI-01: EXPLORATIO A CI 321/322, canonical EventMemory affordance property order corrected separately in 535e30a; requalification pending at authoring.
+IMI-02/03: trusted locally observed step events, open modality/operation/parameter/unit labels, sequence length 1..8, consistent performer, subject and ordered step indices. Incomplete sequences are retained but not eligible as models. Private durable archive integrated into atomic PERCEPTIO capture and checkpoint; no inheritance or peer-memory reads.
+IMI-04..07 partial: exact match of current own affordance operation/parameter/unit; ambiguous descriptions excluded, observed value clamped into locally supplied interval. This is a reconstruction hypothesis, not HYDROS anatomical validation or physical execution. Willingness and deterministic draw gate proposals, along with native busy/control/vital constraints. No generated motor or audio commands; no mandatory imitation.
+IMI-08/09 partial: compare a complete earlier observed peer sequence and later complete observed self sequence in identical modality/operation/parameter/unit order. Report delta and conservative uncertainty; distinguish variation only when zero excluded. No causal linkage, automatic reward, verified transmission or actual teaching protocol.
+IMI-10 four synthetic/native checkpoint tests; CI pending. Archives grow without segmentation; checkpoint trusted. 128 model and candidate caps, open labels, one parameter per step. No version bump, no changes outside ZETA.

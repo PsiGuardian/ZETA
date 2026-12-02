@@ -139,6 +139,8 @@ export class PerceptioSession {
  closeUnobservedMaterial(observer,objective,sequence){return this.#agency(observer,objective).closeUnobserved(sequence,this.publicView().tick);}
  advanceSapience(){return this.stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true,materialNavigation:true});}
  advanceIntelligence(){return this.stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true});}
+ pendingMaterialAgencies(){this.#sync(this.publicView());return [...this.#agencies].flatMap(([observer,books])=>[...books.values()].map(a=>a.snapshot()).filter(a=>a.pending!==null).map(a=>({observer,objective:a.objective,intent:a.pending})));}
+ discardUndispatchedMaterial(observer,objective,sequence){return this.#agency(observer,objective).discardUndispatched(sequence,this.publicView().tick);}
  materialPending(observer,objective){return this.#agency(observer,objective).snapshot().pending;}
  // Second sensory channel at the same native tick, for a selected material gesture only.
  // The sensor returns local measurements, not a result or a receipt. IDs are generated here.

@@ -1,5 +1,5 @@
 // SAPIENTIA: private agenda arbitration over measured local opportunities.
-import {MaterialAgency} from './intelligentia.mjs';
+import {MaterialAgency,destinationDeficit} from './intelligentia.mjs';
 const check=b=>{if(!b)throw RangeError('SAPIENTIA invalid local agenda');};
 const order=(a,b)=>a<b?-1:a>b?1:0;
 const copy=structuredClone;
@@ -15,8 +15,7 @@ export function agendaCandidates(observer,frames){
   for(const s of f.context.sites){
    check(typeof s.destination==='boolean'&&Number.isFinite(s.value)&&Number.isFinite(s.sigma)&&s.sigma>=0);
    if(!s.destination||s.capacity===undefined)continue;
-   check(Number.isFinite(s.capacity)&&s.capacity>0&&s.value>=0&&s.value<=s.capacity);
-   const ratio=g.direction===1?1-Math.min(1,(s.value+s.sigma)/s.capacity):Math.max(0,(s.value-s.sigma)/s.capacity);
+   const ratio=destinationDeficit(g,s);
    urgency=Math.max(urgency,ratio);
   }
   return {key,urgency,frame:copy(f)};

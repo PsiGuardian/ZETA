@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {chooseAgenda,summarizePractice,routeEvidence,localRouteRequest,materialRoutePlan} from '../src/sapientia.mjs';
-import {MaterialAgency} from '../src/intelligentia.mjs';
+import {MaterialAgency,chooseMaterialPlan} from '../src/intelligentia.mjs';
 import {InventionLab} from '../src/inventio.mjs';
 import {EventMemory} from '../src/perceptio-events.mjs';
 import {ZetaGameBridge} from '../src/game-bridge.js';
@@ -38,3 +38,5 @@ test('SAPIENTIA multi-population campaign: native conventions, demographic conti
  }
  assert.ok(new Set(reports.map(r=>JSON.stringify([r.population,r.signaling,r.gifts,r.formed]))).size>1);
 });
+
+test('measured capacity prioritizes fractional deficit, excludes full sites and revises an unexecuted agenda',()=>{const context={operations:['move'],sites:[{id:'soil',reachable:true,value:1000,sigma:0,destination:false},{id:'small',reachable:true,value:5,sigma:0,destination:true,capacity:5},{id:'large',reachable:true,value:100,sigma:0,destination:true,capacity:1000}]},proposals=['small','large'].map(to=>({steps:[{...a,to}],origin:'probe',evidence:['aff']}));assert.equal(chooseMaterialPlan({objective:goal,context,proposals,knowledge:[]}).steps[0].to,'large');const g=new MaterialAgency('w:human:1',goal),input=tick=>({tick,physiology:{energy:90},context,proposals,knowledge:[]}),p=g.decide(input(1)).intent;assert.throws(()=>g.discardUndispatched(p.sequence,1));assert.deepEqual(g.discardUndispatched(p.sequence,2),{status:'expired-undispatched',learned:false});assert.equal(g.decide(input(3)).status,'explore');const other=new MaterialAgency('w:human:1',goal),q=other.decide(input(1)).intent;other.dispatch(q.sequence,'uncertain',1);assert.throws(()=>other.discardUndispatched(q.sequence,2));});

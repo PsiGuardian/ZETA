@@ -8,9 +8,14 @@ const copy=structuredClone,order=(a,b)=>a<b?-1:a>b?1:0;
 function action(a){check(id(a?.operation)&&id(a.from)&&id(a.to)&&a.from!==a.to&&nat(a.amount)&&a.amount>0&&id(a.unit));return {operation:a.operation,from:a.from,to:a.to,amount:a.amount,unit:a.unit};}
 const key=a=>JSON.stringify(action(a));
 function objective(g){check(id(g?.metric)&&id(g.unit)&&[1,-1].includes(g.direction??1)&&Number.isFinite(g.minimum??0)&&(g.minimum??0)>=0);return {metric:g.metric,unit:g.unit,direction:g.direction??1,minimum:g.minimum??0};}
+export function destinationDeficit(g,s){
+ if(s.capacity===undefined)return null;
+ check(Number.isFinite(s.capacity)&&s.capacity>0&&s.value>=0&&s.value<=s.capacity&&Number.isFinite(s.sigma)&&s.sigma>=0);
+ return (g.direction??1)===1?1-Math.min(1,(s.value+s.sigma)/s.capacity):Math.max(0,(s.value-s.sigma)/s.capacity);
+}
 function context(c){
  check(Array.isArray(c?.sites)&&c.sites.length<=64&&Array.isArray(c.operations)&&c.operations.length<=64&&Array.from(c.operations).every(id)&&new Set(c.operations).size===c.operations.length);
- const sites=Array.from(c.sites,s=>{check(id(s?.id)&&typeof s.reachable==='boolean'&&Number.isFinite(s.value)&&Number.isFinite(s.sigma)&&s.sigma>=0&&typeof s.destination==='boolean');return {id:s.id,reachable:s.reachable,value:s.value,sigma:s.sigma,destination:s.destination};});
+ const sites=Array.from(c.sites,s=>{check(id(s?.id)&&typeof s.reachable==='boolean'&&Number.isFinite(s.value)&&Number.isFinite(s.sigma)&&s.sigma>=0&&typeof s.destination==='boolean');if(s.capacity!==undefined)destinationDeficit({direction:1},s);return {id:s.id,reachable:s.reachable,value:s.value,sigma:s.sigma,destination:s.destination,...(s.capacity===undefined?{}:{capacity:s.capacity})};});
  check(new Set(sites.map(s=>s.id)).size===sites.length);return {sites,operations:[...c.operations]};
 }
 function plan(p){
@@ -37,8 +42,9 @@ export function chooseMaterialPlan({objective:raw,context:rawContext,proposals,k
  check(Array.isArray(proposals)&&proposals.length<=128&&Array.isArray(knowledge)&&knowledge.length<=128&&Array.isArray(excluded)&&typeof explore==='boolean');
  const candidates=proposals.map(plan),known=new Map(knowledge.map(r=>[key(r.action),r]));
  for(const r of knowledge)if(r.status==='repeated-benefit')candidates.push(plan({steps:[r.action],origin:'exploit',evidence:r.evidence}));
- const valid=candidates.filter(p=>(explore||p.origin!=='probe')&&p.steps.every(a=>sites.has(a.from)&&sites.has(a.to)&&c.operations.includes(a.operation)&&!excluded.includes(key(a))&&known.get(key(a))?.status!=='contested')&&sites.get(p.steps.at(-1).to).destination);
- const score=p=>{const target=sites.get(p.steps.at(-1).to),a=known.get(key(p.steps[0]));return [g.direction*target.value+target.sigma,explore?(p.origin==='new-destination'?0:p.origin==='composition'?1:p.origin==='parameter-variation'?2:3):(a?.self?0:1),-(a?.meanGain??0),p.steps.length,JSON.stringify(p.steps)];};
+ const measured=c.sites.some(s=>s.destination&&s.capacity!==undefined),eligibleDestination=s=>s?.destination&&(!measured||(destinationDeficit(g,s)??0)>0);
+ const valid=candidates.filter(p=>(explore||p.origin!=='probe')&&p.steps.every(a=>sites.has(a.from)&&sites.has(a.to)&&c.operations.includes(a.operation)&&!excluded.includes(key(a))&&known.get(key(a))?.status!=='contested')&&eligibleDestination(sites.get(p.steps.at(-1).to)));
+ const score=p=>{const target=sites.get(p.steps.at(-1).to),a=known.get(key(p.steps[0]));return [measured?-destinationDeficit(g,target):g.direction*target.value+target.sigma,explore?(p.origin==='new-destination'?0:p.origin==='composition'?1:p.origin==='parameter-variation'?2:3):(a?.self?0:1),-(a?.meanGain??0),p.steps.length,JSON.stringify(p.steps)];};
  valid.sort((a,b)=>{const x=score(a),y=score(b);for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]<y[i]?-1:1;}return order(x[4],y[4]);});
  return copy(valid[0]??null);
 }
@@ -63,7 +69,7 @@ export class MaterialAgency{
   }
   if(vital.deficit>65)return {status:'vital',metric:vital.metric};
   if(this.#lastProposal===tick)return {status:'defer'};
-  if(this.#plan){const a=this.#plan.steps[this.#index];if(!sites.has(a.from)||!sites.has(a.to)||!c.operations.includes(a.operation)||knowledge.some(r=>key(r.action)===key(a)&&r.status==='contested'))this.#abandon(tick);}
+  if(this.#plan){const a=this.#plan.steps[this.#index],target=sites.get(this.#plan.steps.at(-1).to);if(!sites.has(a.from)||!sites.has(a.to)||!target?.destination||!c.operations.includes(a.operation)||knowledge.some(r=>key(r.action)===key(a)&&r.status==='contested'))this.#abandon(tick);else if(destinationDeficit(this.#goal,target)===0){this.#plan=null;this.#index=0;}}
   if(!this.#plan){this.#plan=chooseMaterialPlan({objective:this.#goal,context:c,proposals,knowledge,excluded:[...this.#blocked.keys()],explore});this.#index=0;}
   if(!this.#plan)return {status:'explore'};
   const a=this.#plan.steps[this.#index],target=[a.from,a.to].find(k=>!sites.get(k)?.reachable)??null;
@@ -74,6 +80,12 @@ export class MaterialAgency{
  dispatch(sequence,status,tick){
   const p=this.#pending;check(p&&sequence===p.sequence&&nat(tick)&&tick>=this.#tick&&['confirmed','refused','uncertain'].includes(status));check(p.dispatch!=='confirmed'||status==='confirmed');
   this.#tick=tick;if(status==='refused'){this.#abandon(tick);return {status:'replan'};}p.dispatch=status;return {status:'pending',intent:copy(p)};
+ }
+ // Trusted journal owner has established that no command was admitted for this subject.
+ // This is a local cancellation, not a physical refusal or an experimental outcome.
+ discardUndispatched(sequence,tick){
+  const p=this.#pending;check(p?.kind==='material'&&p.sequence===sequence&&p.dispatch==='proposed'&&nat(tick)&&tick>=this.#tick&&tick>p.tick);
+  this.#tick=tick;this.#abandon(tick);return {status:'expired-undispatched',learned:false};
  }
  // A confirmed effect with no observable result can be closed without inventing evidence.
  // An uncertain or merely proposed transaction may not be cleared by a timeout.

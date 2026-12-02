@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.24.0 — ABSTRACTIO
+
+Concepts individuels formés par expériences personnelles, classification par propriétés et unités, analogies conditionnelles, contre-exemples, mémoire privée persistante et préférence native opt-in. [CI candidat 194/194](https://github.com/PsiGuardian/ZETA/actions/runs/46847186318). Pas de nouvelle loi physique, catalogue matériel ou transfert social automatique ; profils historiques et AETAS conservés.
+
 ## 1.23.0 — STRATEGIA
 
 Planification subjective multi-étapes par coûts, préconditions, ressources et outils connus ; replanification sur observations, offres volontaires, arbitrage vital, préférence native à horizon glissant et agenda privé persistant. [CI candidat : 188/188](https://github.com/PsiGuardian/ZETA/actions/runs/46845266805). Parcours opt-in ; les modèles matériels et offres restent fournis par des ports de confiance. La génération autonome d'objectifs matériels et la coopération négociée native ne sont pas déclarées achevées. Profil de sauvegarde et AETAS inchangés.

@@ -10,3 +10,5 @@ Recency-weighted expectedGain and expectedLoss separate the magnitudes of positi
 
 ## Promotion
 Candidat aacb1254097225d1211b45d6ea7ae342a24a4cd8 : [179/179 tests natifs, 0 échec](https://github.com/PsiGuardian/ZETA/actions/runs/46843084173). Version 1.22.0 du package promue ; CI post-promotion distincte. La boucle couvre les actions natives et mesures vitales, non l'ensemble des transformations matérielles. Demi-vie 32 ticks, prior uniforme et biais maximal .2 sont des décisions provisoires de politique. Le rapport en ligne ne constitue pas un certificat de calibration ; les résultats ambigus ne sont pas notés. Le parcours opt-in n'est pas activé dans ARKHÉ. Le profil de sauvegarde CIRCULATIO reste 1.18.0.
+
+Post-promotion : [CI native 179/179 réussie](https://github.com/PsiGuardian/ZETA/actions/runs/46843224749), runtime 4e024add4d385a668212d557399a27bbb1b0d11a. Huit nouveaux tests PRAEVISIO, dont deux issus de la contribution concurrente intégrée avant promotion.

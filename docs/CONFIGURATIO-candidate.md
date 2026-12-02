@@ -3,3 +3,6 @@ Découverte bornée de paires de faces étiquetées dans le contexte perceptif p
 
 ## Négociation géométrique locale
 Le protocole configuratio-consent encode une offre précise : corps, référence, faces, manipulateur du proposant et du destinataire. Une proposition exige la présence locale du pair et l'observation de son contact identifié. Le destinataire recalcule indépendamment ses candidats et ne consent qu'à une correspondance exacte ; priorité vitale, absence d'observation ou concurrence peuvent motiver un refus. Le port de revue exige à nouveau les observations locales, sans donner de permission physique. L'offre est limitée à deux participants et expire après neuf ticks. Le transport avec accusé perceptif, l'arbitrage avec INTENTIO et la liaison au cycle mécanique restent à réaliser ; les tests utilisent des événements contrôlés. Le protocole ne constitue pas un langage émergent.
+
+## Arbitrage CONSTRUCTIO
+advanceFabricatio accepte une exclusion explicite de routes matérielles réservées par le canal mécanique, sans effacer le plan natif ni les priorités vitales. Les réservations ne peuvent recouvrir un accord matériel actif ou suspendu. Le port conserve la compatibilité des appels historiques.

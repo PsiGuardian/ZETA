@@ -25,3 +25,11 @@ test('FABRICATIO does not force material or navigation without local practice, n
  const after=s.advanceFabricatio(()=>[frame],agreements);assert.deepEqual(after.materialRoutes,[]);assert.equal(after.tick,3);
  assert.deepEqual(after,u.advanceFabricatio(()=>[frame],agreements));assert.deepEqual(s.checkpoint(),u.checkpoint());
 });
+
+test('external mechanical reservations cannot overlap active material routes',()=>{
+ const s=setup(),agreements=[{offer:o,status:'active'}],before=s.checkpoint();
+ assert.throws(()=>s.advanceFabricatio(()=>[frame],agreements,{excludedRoutes:[A]}));
+ assert.deepEqual(s.checkpoint(),before);
+ const after=s.advanceFabricatio(()=>null,[],{excludedRoutes:[A,B]});assert.equal(after.tick,3);
+ assert.deepEqual(after.materialRoutes,[]);
+});

@@ -28,7 +28,7 @@ export class PerceptioSession {
  // The native engine remains the decision owner. Capture happens before its next tick.
  stepAssociated(goal){requireValue(typeof this.#bridge.stepWithAssociations==='function');this.capture();this.#bridge.stepWithAssociations([...this.#memories.values()].map(m=>m.snapshot()),goal);const view=this.publicView();this.#sync(view);return view;}
  stepExperimental(options={}){return this.#stepExperimental(options);}
- #stepExperimental({predictive=false,strategic=false,abstractive=false,metacognitive=false,materialNavigation=false}={},collective=null){
+ #stepExperimental({predictive=false,strategic=false,abstractive=false,metacognitive=false,materialNavigation=false}={},collective=null,excludedRoutes=new Set()){
   requireValue(typeof predictive==='boolean'&&typeof strategic==='boolean'&&typeof abstractive==='boolean'&&typeof metacognitive==='boolean'&&typeof materialNavigation==='boolean');
   requireValue(typeof this.#bridge.stepWithExperiments==='function');
   this.capture();
@@ -36,7 +36,7 @@ export class PerceptioSession {
   const prepared=new Map();
   if(predictive||metacognitive)for(const a of before.individuals){const m=this.#memories.get(a.id);if(m)prepared.set(a.id,(metacognitive?prepareMetacognitiveForecast:prepareNativeForecast)(m.snapshot(),a.physiology,before.tick));}
   const routeOwners=new Map(),materialRoutes=[];
-  if(materialNavigation)for(const [observer,books] of this.#agencies){for(const a of books.values()){const p=a.snapshot().pending,h=this.#memories.get(observer)?.snapshot(),r=h&&localRouteRequest(h,p,before.tick);if(r){requireValue(!routeOwners.has(observer));routeOwners.set(observer,a);materialRoutes.push(r);}}}
+  if(materialNavigation)for(const [observer,books] of this.#agencies){if(excludedRoutes.has(observer))continue;for(const a of books.values()){const p=a.snapshot().pending,h=this.#memories.get(observer)?.snapshot(),r=h&&localRouteRequest(h,p,before.tick);if(r){requireValue(!routeOwners.has(observer));routeOwners.set(observer,a);materialRoutes.push(r);}}}
   if(collective)for(const r of collective){requireValue(!routeOwners.has(r.observer));routeOwners.set(r.observer,null);materialRoutes.push(r);}
   const observation=this.#bridge.stepWithExperiments([...this.#memories.values()].map(m=>m.snapshot()),{predictive,strategic,abstractive,metacognitive,forecastTrials:metacognitive?[...this.#forecasts].filter(([observer])=>this.#memories.has(observer)).map(([observer,rows])=>({observer,rows:structuredClone(rows)})):[],materialRoutes});
   const after=publicIndividuals(observation);
@@ -221,8 +221,9 @@ export class PerceptioSession {
   }
   return {tick:v.tick,decisions:[...generic.decisions.map(d=>({...d,agendaOwner:'individual'})),...collective.map(d=>({...d,agendaOwner:'collective'}))]};
  }
- advanceFabricatio(readLocal,agreements){
-  requireValue(typeof readLocal==='function');this.capture();const v=this.publicView(),owners=this.#fabricatioOffers(agreements),routes=[];
+ advanceFabricatio(readLocal,agreements,{excludedRoutes=[]}={}){
+  requireValue(typeof readLocal==='function'&&Array.isArray(excludedRoutes)&&excludedRoutes.length<=4096&&excludedRoutes.every(id=>typeof id==='string'));this.capture();const v=this.publicView(),owners=this.#fabricatioOffers(agreements),routes=[],excluded=new Set(excludedRoutes);
+  requireValue([...owners.keys()].every(id=>!excluded.has(id)));
   // Re-evaluate the exact offer and current private observations immediately
   // before the native tick. No persisted route or arbitrary target injection.
   if(this.#bridge.observe().biology?.natura)for(const [observer,entry] of owners){
@@ -232,7 +233,7 @@ export class PerceptioSession {
    if((a?.lastContributionTick??-1)>=entry.offer.tick)continue;
    if(d.status==='navigation-needed')routes.push(d.route);
   }
-  return this.#stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true,materialNavigation:true},routes);
+  return this.#stepExperimental({metacognitive:true,abstractive:true,strategic:true,predictive:true,materialNavigation:true},routes,excluded);
  }
  // A local geometric candidate is not a social agreement or a motor permission.
  artifexHypothesis(observer,goal){const c=this.#intentioContext(observer);return artifexHypothesis(c.h,goal,c.tick,c.physiology,c.policy);}

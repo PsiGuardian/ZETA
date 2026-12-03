@@ -117,3 +117,22 @@ test('PLURALITAS session independently ratifies alternatives and opens measured 
  const r=interinstitutionalReport(JSON.parse(JSON.stringify(book)),c,rounds)[0];assert.equal(r.outcome.status,'effective');assert.deepEqual(r.outcome.interval,[7,11]);assert.equal(r.resourceReservation,null);assert.equal(r.collectiveAuthority,null);
  c=s.constitutionAdvance(c,rounds,{kind:'withdraw',observer:C,ruleId:q.id});assert.deepEqual(s.pluralityReport(c,rounds).affiliations.find(x=>x.actor===C).ruleIds,[p.id]);assert.equal(interinstitutionalReport(book,c,rounds)[0].outcome.status,'effective');
 });
+
+test('PLURALITAS distinct participant sets overlap without exclusivity or delegated consent',()=>{
+ const E='w:human:5',{book:base,b,q}=adopted(),{id,a}=peerMemory();
+ const h={observer:D,rows:[presence(D,E,12),explorationAffordanceEvent({id:'available',observer:D,tick:12,subject:'target',operation:'op-1',parameter:'rate',unit:'Hz',min:0,nominal:2,max:3})]};
+ const p=ruleProposal(a,h,12,id,[{actor:E,operation:'op-0'},{actor:D,operation:'op-1'}],[['op-1','op-0']],phys,policy);assert.ok(p);
+ let c=appendConstitution(base,'w',12,{kind:'propose',tick:12,proposal:p,acquisition:a.rows[0],outcomeRound:null},b);
+ for(const observer of [D,E])c=appendConstitution(c,'w',13,{kind:'decision',tick:13,ruleId:p.id,decision:decision(p,observer)},b);
+ const r=pluralityReport(c,b,15,{live:[C,D,E]});
+ assert.deepEqual(r.affiliations.map(x=>[x.actor,x.ruleIds]),[[C,[q.id]],[D,[q.id,p.id]],[E,[p.id]]]);
+ assert.equal(divergenceReport(c,b,null,15,[q.id,p.id]).persistent,true);
+ const next=agreement(14,[C,E]),roundId=next.proposal.id,rounds=appendOrganisationEvent(b,'w',15,{kind:'open',tick:15,agreement:next,edges:[],goal,parent:null});
+ const expressions=[expression(q,C,15,roundId),expression(p,E,15,roundId)];
+ const link={tick:15,roundId,expressions},book=appendPlurality(null,c,rounds,15,link);
+ assert.equal(interinstitutionalReport(book,c,rounds)[0].affiliations.length,2);
+ assert.throws(()=>expression(p,C,15,roundId));
+ c=appendConstitution(c,'w',16,{kind:'challenge',tick:16,ruleId:q.id,observer:D,action:'withdraw'},rounds);
+ assert.deepEqual(pluralityReport(c,rounds,16,{live:[C,D,E]}).affiliations.map(x=>[x.actor,x.ruleIds]),[[D,[p.id]],[E,[p.id]]]);
+ assert.equal(interinstitutionalReport(appendPlurality(book,c,rounds,16),c,rounds)[0].resourceReservation,null);
+});

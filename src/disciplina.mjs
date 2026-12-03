@@ -29,8 +29,9 @@ export function observeLesson(a,i,requestId,sequence,tick){
 }
 export function disciplinaReport(a,i,tick){
  assertDisciplina(a,i,tick);const own=observedSequences(i,tick).filter(g=>g.performerId===Number(a.observer.split(':').at(-1))).sort((a,b)=>a.steps[0].tick-b.steps[0].tick||a.sequence.localeCompare(b.sequence));
- return a.rows.map(r=>({...cp(r),observed:r.demonstrations.map(model=>{
-  const attempts=own.flatMap(g=>{if(g.subject!==r.request.subject)return [];try{return [compareImitation(i,tick,model,g.sequence)];}catch(e){if(!(e instanceof RangeError))throw e;return [];}});
+ return a.rows.map(r=>({...cp(r),observed:r.demonstrations.map((model,index)=>{
+  const nextModel=r.demonstrations[index+1],nextTick=nextModel?observedSequences(i,tick).find(g=>g.sequence===nextModel).steps[0].tick:Infinity;
+  const attempts=own.flatMap(g=>{if(g.subject!==r.request.subject||g.steps.at(-1).tick>=nextTick)return [];try{return [compareImitation(i,tick,model,g.sequence)];}catch(e){if(!(e instanceof RangeError))throw e;return [];}});
   const recurring=attempts.length<2?[]:attempts[0].steps.flatMap((s,k)=>{const all=attempts.map(a=>a.steps[k].interval),lo=Math.max(...all.map(x=>x[0])),hi=Math.min(...all.map(x=>x[1]));return lo<=hi&&(lo>0||hi<0)?[{index:k,unit:s.unit,interval:[lo,hi],samples:all.length}]:[];});
   return {model,attempts,recurring};
  }),interpretation:'local request and later witnessed compatible demonstrations; no evidence of consent or causality from temporal association alone'}));

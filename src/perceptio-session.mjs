@@ -16,7 +16,7 @@ import {creationContribution,proposeParticipation,respondParticipation,reviewPar
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctionProposal} from './disciplina.mjs';
 import {substitutionCandidates} from './substitutio.mjs';
-import {learnProprioception,assertProprioception,proprioceptionReport} from './proprioceptio.mjs';
+import {learnProprioception,assertProprioception,proprioceptionReport,proprioceptiveCorrection} from './proprioceptio.mjs';
 import {seekDemonstration,respondLesson,pedagogicalProgress} from './magisterium.mjs';
 import {compositeAlternatives} from './inventio-composita.mjs';
 import {updatePaideia,assertPaideia,paideiaReport,paideiaReconstruction,paideiaDemonstration} from './paideia.mjs';
@@ -230,6 +230,7 @@ export class PerceptioSession {
  correctionProposal(observer,requestId,options){const c=this.#intentioContext(observer),a=this.#disciplina.get(observer);return a?correctionProposal(a,this.#imitation.get(observer),c.h,c.tick,requestId,c.physiology,{...options,...c.policy}):null;}
  substitutionCandidates(observer,options){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);return a?substitutionCandidates(a,c.h,c.tick,options):[];}
  recordProprioception(observer,record){const c=this.#intentioContext(observer);this.#proprioception.set(observer,learnProprioception(this.#proprioception.get(observer)??null,observer,record,c.tick));return {id:record.id,status:'recorded'};}
+ proprioceptiveCorrection(observer,jointId,options){const c=this.#intentioContext(observer),a=this.#proprioception.get(observer);return a?proprioceptiveCorrection(a,c.h,c.tick,jointId,c.physiology,{...options,...c.policy}):null;}
  proprioceptionReport(observer){const c=this.#intentioContext(observer),a=this.#proprioception.get(observer);return a?proprioceptionReport(a,c.tick):[];}
  respondLesson(observer,request,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);return a?respondLesson(a,c.h,c.tick,request,c.physiology,{...options,...c.policy}):null;}
  pedagogicalProgress(observer){const c=this.#intentioContext(observer),a=this.#paideia.get(observer);return a?pedagogicalProgress(a,this.#imitation.get(observer),c.tick):[];}

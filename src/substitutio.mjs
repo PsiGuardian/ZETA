@@ -19,7 +19,7 @@ export function substitutionCandidates(a,h,tick,{experienceId,candidateId,contex
   const accessEvidence=[...new Set([o.from,o.to,other,c.connectorBodyId])].map(access);if(accessEvidence.some(x=>x===null))continue;
   const old=parts.get(o.from),replacement=parts.get(o.to);
   const proposedConnection={...cp(c),[o.endpoint]:o.to};
-  out.push({observer:a.observer,tick,revision:geometry.physicalRevision,experienceId,candidateId,contextId,provenance:e.provenance,originalOutcome:result.status,originalWorkUJ:result.workUJ,originalObjectives:cp(result.objectives),offerId:o.id,accessEvidence,comparison:{shapeKindEqual:old.shape.kind===replacement.shape.kind,extentDeltaM:replacement.extentM.map((v,k)=>v-old.extentM[k]),massDeltaKg:replacement.observedMassKg-old.observedMassKg,constitutiveEquivalence:null},proposedConnection,sourceNodeId:n.id,status:'connection-hypothesis',executionAuthorized:false,program:null,predictedEffect:null,predictedWorkUJ:null});
+  out.push({observer:a.observer,tick,revision:geometry.physicalRevision,experienceId,candidateId,contextId,provenance:e.provenance,originalOutcome:result.status,originalWorkUJ:result.workUJ,originalObjectives:cp(result.objectives),offerId:o.id,accessEvidence,comparison:{shapeKindEqual:old.shape.kind===replacement.shape.kind,extentDeltaM:replacement.extentM.map((v,k)=>v-old.extentM[k]),massDeltaKg:replacement.observedMassKg-old.observedMassKg,orientationDistanceRad:2*Math.acos(Math.min(1,Math.abs(replacement.orientationXYZW.reduce((n,v,k)=>n+v*old.orientationXYZW[k],0)))),constitutiveEquivalence:null},proposedConnection,sourceNodeId:n.id,status:'connection-hypothesis',executionAuthorized:false,program:null,predictedEffect:null,predictedWorkUJ:null});
   if(out.length>=limit)break;
  }
  return out;

@@ -51,6 +51,8 @@ test('ORGANISATIO native session checks local invitations, independent responses
  let s=new PerceptioSession(make(),sensor);s.capture();s.step();s.capture();
  const open={kind:'open',agreement:a,edges:[[A,B]],goal,consentPolicies:[A,B].map(observer=>({observer,options:policy}))};
  assert.throws(()=>s.organisationAdvance(null,{...open,consentPolicies:[{observer:A,options:policy},{observer:B,options:{...policy,willingness:0}}]}));
+ const altered=structuredClone(a);altered.proposal.contributions[0].value=3;
+ assert.throws(()=>s.organisationAdvance(null,{...open,agreement:altered}));
  let book=s.organisationAdvance(null,open);
  assert.throws(()=>s.organisationAdvance(book,{kind:'measure',roundId:id,observer:B,eventId:'missing',phase:'before'}));
  book=s.organisationAdvance(book,{kind:'measure',roundId:id,observer:A,eventId:'organisation:'+id+':1',phase:'before'});

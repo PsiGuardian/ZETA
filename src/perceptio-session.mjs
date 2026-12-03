@@ -12,7 +12,7 @@ import {discoverConfigurations,compareConfigurations} from './configuratio.mjs';
 import {proposeConfiguration,respondConfiguration,reviewConfiguration} from './configuratio-consent.mjs';
 import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
-import {creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
+import {contributionExpressionEvent,creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctionProposal} from './disciplina.mjs';
 import {learnManipulation,assertManipulationLearning,manipulationReport} from './manipulation-learning.mjs';
@@ -253,6 +253,8 @@ export class PerceptioSession {
    requireValue(Array.isArray(policies)&&policies.length===p.contributions.length&&new Set(policies.map(x=>x.observer)).size===policies.length&&p.contributions.every(c=>live.has(c.actor)&&policies.some(x=>x.observer===c.actor)));
    for(const c of p.contributions){
     const policy=policies.find(x=>x.observer===c.actor).options;
+    const expression=contributionExpressionEvent(c,c.actor),history=this.privateHistory(c.actor);
+    requireValue(history?.rows.some(r=>JSON.stringify(r)===JSON.stringify(expression)));
     const observed=this.participationResponses(c.actor,policy).find(x=>x.invitationId===p.id),declared=request.agreement.responses.find(x=>x.observer===c.actor);
     requireValue(observed?.status==='accepted'&&JSON.stringify(observed)===JSON.stringify(declared));
    }

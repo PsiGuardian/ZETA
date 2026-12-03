@@ -30,7 +30,7 @@ export function divergenceReport(c,o,dialogue,t,ids,{minimumTicks=3}={}){
  const {current,rows}=validated(c,o,t);check(Array.isArray(ids)&&ids.length===2&&ids[0]!==ids[1]&&nat(minimumTicks)&&minimumTicks>=1&&minimumTicks<=64);
  const pair=ids.map(id=>rows.find(r=>r.id===id));check(pair.every(Boolean)&&eq(pair[0].proposal.goal,pair[1].proposal.goal));
  const [a,b]=pair.map(r=>pattern(r.proposal)),different=!eq(a,b),boundaries=new Set([0,t+1]);
- for(const e of c.events)if(e.tick<=t)boundaries.add(e.tick);
+ for(const e of c.events)if(e.tick<=t&&ids.includes(e.kind==='propose'?e.proposal.id:e.ruleId))boundaries.add(e.tick);
  for(const r of pair)if(r.proposal.expiresTick<t)boundaries.add(r.proposal.expiresTick+1);
  // Only a constitutional event/expiry can change ratification.
  const times=[...boundaries].sort((a,b)=>a-b),intervals=[];
@@ -42,7 +42,7 @@ export function divergenceReport(c,o,dialogue,t,ids,{minimumTicks=3}={}){
   }
  }
  const longest=Math.max(0,...intervals.map(i=>i.end-i.start+1));
- const dialogueRows=dialogue?concordiaReport({...dialogue,tick:t},current,o):[];
+ if(dialogue)check(dialogue.tick<=t);const dialogueRows=dialogue?concordiaReport({...dialogue,tick:t},current,o):[];
  const linked=dialogueRows.some(r=>ids.includes(r.ruleId)&&ids.includes(r.parent?.sourceRule));
  return {ruleIds:cp(ids),different,intervals,longestTicks:longest,persistent:different&&longest>=minimumTicks,coexistingNow:intervals.some(i=>i.end===t),directCounteroffer:linked,comparison:compareRules(current,o,ids),interpretation:'ratified coexistence, not proof of material incompatibility, hostility or demographic endurance',executionAuthorized:false};
 }

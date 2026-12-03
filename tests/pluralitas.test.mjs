@@ -73,3 +73,47 @@ test('PLURALITAS cross-rule fresh round, affiliation claims are replayed and do 
 test('PLURALITAS sparse historical duration and expiry; no simultaneous membership inferred from expired rules',()=>{
  const {b,c,q,p,dialogue}=alternatives(),r=divergenceReport(c,b,dialogue,1000,[q.id,p.id]);assert.deepEqual(r.intervals,[{start:13,end:26}]);assert.equal(r.longestTicks,14);assert.equal(r.coexistingNow,false);assert.deepEqual(pluralityReport(c,b,1000).affiliations,[]);
 });
+
+test('PLURALITAS session independently ratifies alternatives and opens measured cross-rule activity after restore',()=>{
+ const {b,i,roundId:sourceId}=fixture(),offers=new Map(),packets=new Map(),affiliations=new Map();
+ for(const recipient of [C,D])offers.set(recipient,institutionOfferEvents(organisationPatternOffer(b,sourceId,i,{observer:A,rows:[presence(A,recipient,8)]},8,recipient,phys,policy)));
+ const agreement2=agreement(14,[C,D]),roundId=agreement2.proposal.id;
+ const sensor=({observer,tick})=>{
+  if(![C,D].includes(observer))return [];
+  const own=agreement2.proposal.contributions.find(c=>c.actor===observer),other=observer===C?D:C;
+  const rows=[presence(observer,other,tick),explorationAffordanceEvent({id:'available-'+tick,observer,tick,subject:'target',operation:own.operation,parameter:'rate',unit:'Hz',min:0,nominal:2,max:3})];
+  if(tick===9)rows.push(...offers.get(observer),{...presence(observer,A,tick),id:'source-present'});
+  if(packets.has(tick))rows.push(...packets.get(tick).get(observer));
+  if(tick===14)rows.push(contributionExpressionEvent(own,observer));
+  if(tick===15){rows.push(participationInviteEvent(agreement2.proposal,observer,tick));if(affiliations.has(observer))rows.push(affiliations.get(observer));}
+  if(observer===C&&tick===15)rows.push(organisationMeasurementEvent({observer,roundId,subject:'target',tick,metric:'mass',unit:'g',value:20,sigma:1}));
+  if(observer===C&&tick===16)rows.push(event(C,C,'inter-c',tick,0));
+  if(observer===C&&tick===17)rows.push(event(C,D,'inter-d',tick,1));
+  if(observer===C&&tick===18)rows.push(organisationMeasurementEvent({observer,roundId,subject:'target',tick,metric:'mass',unit:'g',value:29,sigma:1}));
+  return rows;
+ };
+ let s=new PerceptioSession(new ZetaGameBridge({worldId:'w',config:{biology:'vita-v1',seed:27,width:3,height:3,initialPopulation:24,maxPopulation:80,maxTicks:2048}}),sensor);
+ const step=()=>{s.step();s.capture();};s.capture();for(let k=0;k<9;k++)step();
+ const acquisition='institution:1:8',assignments=[{actor:C,operation:'op-0'},{actor:D,operation:'op-1'}];
+ for(const observer of [C,D])assert.ok(s.acquireInstitution(observer,acquisition,policy));
+ step();
+ let c=s.constitutionAdvance(null,b,{kind:'propose',observer:C,acquisition,assignments,dependencies:[['op-0','op-1']],policy});
+ const q=constitutionReport(c,b)[0].proposal,transport=(sender,id,tick)=>packets.set(tick,new Map([C,D].map(recipient=>[recipient,s.constitutionOffer(sender,c,b,id,recipient)])));
+ transport(C,q.id,11);step();for(const observer of [C,D])c=s.constitutionAdvance(c,b,{kind:'decision',observer,ruleId:q.id,policy});
+ step();c=s.constitutionAdvance(c,b,{kind:'propose',observer:D,acquisition,assignments,dependencies:[['op-1','op-0']],policy});
+ const p=constitutionReport(c,b)[1].proposal;transport(D,p.id,13);step();for(const observer of [C,D])c=s.constitutionAdvance(c,b,{kind:'decision',observer,ruleId:p.id,policy});
+ assert.ok(s.pluralityReport(c,b).affiliations.filter(x=>[C,D].includes(x.actor)).every(x=>x.simultaneous));
+ s=PerceptioSession.restore(s.checkpoint(),x=>ZetaGameBridge.restore(x),sensor);step();
+ for(const [observer,rule] of [[C,q],[D,p]])affiliations.set(observer,expression(rule,observer,15,roundId).event);
+ step();
+ const request={kind:'open',agreement:agreement2,edges:[],goal,consentPolicies:[C,D].map(observer=>({observer,options:policy}))},expressions=[{observer:C,ruleId:q.id,policy},{observer:D,ruleId:p.id,policy}];
+ assert.throws(()=>s.pluralityOpen(null,c,b,request,[expressions[0],{...expressions[1],ruleId:q.id}]));
+ assert.throws(()=>s.pluralityOpen(null,c,b,request,[expressions[0],{...expressions[1],policy:{...policy,willingness:0}}]));
+ const opened=s.pluralityOpen(null,c,b,request,expressions);let rounds=opened.organisations,book=opened.plurality;
+ const measure=phase=>s.organisationAdvance(rounds,{kind:'measure',roundId,observer:C,phase,eventId:'organisation:'+roundId+':'+s.publicView().tick});
+ rounds=measure('before');
+ for(const [actor,sequence] of [[C,'inter-c'],[D,'inter-d']]){step();rounds=s.organisationAdvance(rounds,{kind:'review',roundId,participants:[{observer:actor,options:policy}]});rounds=s.organisationAdvance(rounds,{kind:'completion',roundId,actor,observer:C,sequence});}
+ step();rounds=measure('after');book=appendPlurality(book,c,rounds,18);
+ const r=interinstitutionalReport(JSON.parse(JSON.stringify(book)),c,rounds)[0];assert.equal(r.outcome.status,'effective');assert.deepEqual(r.outcome.interval,[7,11]);assert.equal(r.resourceReservation,null);assert.equal(r.collectiveAuthority,null);
+ c=s.constitutionAdvance(c,rounds,{kind:'withdraw',observer:C,ruleId:q.id});assert.deepEqual(s.pluralityReport(c,rounds).affiliations.find(x=>x.actor===C).ruleIds,[p.id]);assert.equal(interinstitutionalReport(book,c,rounds)[0].outcome.status,'effective');
+});

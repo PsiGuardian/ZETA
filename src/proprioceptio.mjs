@@ -34,5 +34,6 @@ export function proprioceptiveCorrection(a,h,tick,jointId,phys,{willingness,draw
  const coordinate=read('joint-coordinate','coordinate'),range=read('joint-target','coordinate');
  if(!coordinate||!range)return null;
  const target=Math.max(range.min,Math.min(range.max,m.target)),error=[target-coordinate.max,target-coordinate.min],change=[coordinate.min-m.after,coordinate.max-m.after];
- return {jointId,unit:m.unit,target,previousTarget:m.target,currentCoordinate:coordinate.nominal,errorInterval:error,changeSinceReceipt:change,coordinateChanged:change[0]>0||change[1]<0,direction:error[0]>0?'positive':error[1]<0?'negative':'indeterminate',provenance:row.provenance,sourceRevision:row.finalRevision,localEvidence:[coordinate.id,range.id],status:'motor-intention-hypothesis',executionAuthorized:false};
+ check([...error,...change].every(finite));
+ return {jointId,unit:m.unit,target,previousTarget:m.target,currentCoordinate:coordinate.nominal,coordinateInterval:[coordinate.min,coordinate.max],errorInterval:error,changeSinceReceipt:change,coordinateChanged:change[0]>0||change[1]<0,direction:error[0]>0?'positive':error[1]<0?'negative':'indeterminate',provenance:row.provenance,sourceRevision:row.finalRevision,localEvidence:[coordinate.id,range.id],status:'motor-intention-hypothesis',executionAuthorized:false};
 }

@@ -1,4 +1,5 @@
 // INSTITUTIO VIVENS: explicit local communication, no assignment or inherited authority.
+import {contributionExpressionEvent} from './participatio.mjs';
 import {organisationReport} from './organisatio.mjs';
 import {parameterEvidence} from './exploratio.mjs';
 import {nativeExperimentalGoal} from './experimentum.mjs';
@@ -62,6 +63,13 @@ export function reconstructInstitution(a,h,tick,id,operation,phys,policy,{depend
  const q=current[0],value=Math.max(q.min,Math.min(q.max,x.value));
  return {observer:a.observer,tick,acquisition:id,sourceRound:p.sourceRound,goal:cp(p.goal),contribution:{...cp(x),value},affordanceEvidence:q.id,dependencies:cp(edges),layers,modified:value!==x.value||!eq(edges,p.dependencies),status:'institutional-hypothesis',executionAuthorized:false};
 }
+export function institutionContribution(a,h,tick,id,operation,window,phys,policy,variant){
+ const q=reconstructInstitution(a,h,tick,id,operation,phys,policy,variant);if(!q)return null;
+ check(window&&nat(window.earliest)&&nat(window.latest));
+ const expression={actor:a.observer,tick,subject:q.goal.subject,...cp(q.contribution),earliest:window.earliest,latest:window.latest};
+ contributionExpressionEvent(expression,a.observer);
+ return {hypothesis:q,expression,status:'voluntary-contribution-expression',executionAuthorized:false};
+}
 function pattern(r){const cs=r.agreement.proposal.contributions,ops=new Map(cs.map(c=>[c.actor,c.operation]));return {goal:r.goal,activities:cs.map(c=>Object.fromEntries(fields.map(k=>[k,c[k]]))).sort((a,b)=>a.operation.localeCompare(b.operation)),dependencies:r.plan.edges.map(([a,b])=>[ops.get(a),ops.get(b)]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))};}
 function normalize(p){return {goal:p.goal,activities:[...p.activities].sort((a,b)=>a.operation.localeCompare(b.operation)),dependencies:[...p.dependencies].sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))};}
 export function institutionHistory(previous,book,tick,links=[]){
@@ -75,6 +83,8 @@ export function institutionHistory(previous,book,tick,links=[]){
   assertInstitutionMemory({version:1,observer,rows:[a]},observer,tick);
   const old=rounds.find(r=>r.id===p.sourceRound),next=rounds.find(r=>r.id===l.roundId);
   check(old&&next&&old.outcome?.status==='effective'&&old.after.tick<p.tick&&p.tick<a.tick&&a.tick<next.agreement.proposal.tick&&old.outcome.observer===p.sender&&eq(pattern(old),normalize(p))&&eq(old.goal,next.goal)&&next.contributions.some(c=>c.actor===observer)&&!dest.has(next.id));
+  const own=next.agreement.proposal.contributions.find(c=>c.actor===observer);
+  check(p.activities.some(x=>['operation','modality','parameter','unit'].every(k=>x[k]===own[k])));
   dest.add(next.id);
  }
  return history;

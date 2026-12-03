@@ -16,7 +16,7 @@ import {contributionExpressionEvent,creationContribution,proposeParticipation,re
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctionProposal} from './disciplina.mjs';
 import {learnManipulation,assertManipulationLearning,manipulationReport} from './manipulation-learning.mjs';
-import {institutionOfferEvents,acquireInstitution,assertInstitutionMemory,reconstructInstitution,institutionHistory,institutionMaterialEvidence} from './institutio-vivens.mjs';
+import {institutionOfferEvents,acquireInstitution,assertInstitutionMemory,reconstructInstitution,institutionContribution,institutionHistory,institutionMaterialEvidence} from './institutio-vivens.mjs';
 import {appendOrganisationEvent,organisationReport,organisationWitness,organisationPatternOffer} from './organisatio.mjs';
 import {divisionPlan,divisionProgress} from './divisio-operis.mjs';
 import {experimentProposal,experimentOutcome} from './experimentatio.mjs';
@@ -283,6 +283,7 @@ export class PerceptioSession {
  acquireInstitution(observer,id,options){const c=this.#intentioContext(observer),out=acquireInstitution(this.#institutionMemory.get(observer)??null,c.h,c.tick,id,c.physiology,{...options,...c.policy});this.#institutionMemory.set(observer,out.memory);return out.acquisition;}
  institutionMemory(observer){this.#intentioContext(observer);return structuredClone(this.#institutionMemory.get(observer)?.rows??[]);}
  reconstructInstitution(observer,id,operation,options,variant){const c=this.#intentioContext(observer),a=this.#institutionMemory.get(observer);return a?reconstructInstitution(a,c.h,c.tick,id,operation,c.physiology,{...options,...c.policy},variant):null;}
+ institutionContribution(observer,id,operation,window,options,variant){const c=this.#intentioContext(observer),a=this.#institutionMemory.get(observer);return a?institutionContribution(a,c.h,c.tick,id,operation,window,c.physiology,{...options,...c.policy},variant):null;}
  institutionHistory(previous,book,links=[]){this.capture();const v=this.publicView();requireValue(book.scope===v.worldId&&book.tick<=v.tick);return institutionHistory(previous,book,v.tick,links.map(l=>{const a=this.#institutionMemory.get(l.observer)?.rows.find(r=>r.id===l.id);requireValue(a);return {roundId:l.roundId,acquisition:a};}));}
  institutionMaterialEvidence(observer,book,roundId,transactionId){const c=this.#intentioContext(observer),a=this.#physicalFabrication.get(observer);return a?institutionMaterialEvidence(book,roundId,a,c.tick,transactionId):null;}
  organisationPatternOffer(observer,book,roundId,recipient,options){const c=this.#intentioContext(observer),i=this.#imitation.get(observer);return i?organisationPatternOffer(book,roundId,i,c.h,c.tick,recipient,c.physiology,{...options,...c.policy}):null;}

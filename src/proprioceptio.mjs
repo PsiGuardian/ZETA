@@ -1,3 +1,4 @@
+import {validateLoads} from './regulatio.mjs';
 import {parameterEvidence} from './exploratio.mjs';
 import {nativeExperimentalGoal} from './experimentum.mjs';
 // PROPRIOCEPTIO: immutable observer-local native joint measurements.
@@ -8,6 +9,7 @@ export function validateProprioception(x){
  for(const m of x.measurements)check(id(m.jointId)&&['rad','m'].includes(m.unit)&&finite(m.target)&&finite(m.before)&&(m.status==='observed'?finite(m.after)&&finite(m.error)&&m.error===m.target-m.after:m.status==='joint-unavailable'&&m.after===null&&m.error===null));
  if(x.coordination!==undefined){
   const c=x.coordination;check(c&&Array.isArray(c.groups)&&c.groups.length>=1&&c.groups.length<=2&&new Set(c.groups.map(g=>g.group)).size===c.groups.length&&Array.isArray(c.nativeContactReports)&&c.nativeContactReports.length<=128&&Array.isArray(c.actuationReceipts)&&c.actuationReceipts.length<=4096);
+  if(c.loads!==undefined)validateLoads(c.loads,c,x.measurements);
   for(const g of c.groups){check([g.group,g.bodyId,g.manipulatorBody].every(id)&&Array.isArray(g.chain)&&g.chain.length>=1&&g.chain.length<=32&&g.chain.every(id)&&Array.isArray(g.beforeM)&&g.beforeM.length===3&&g.beforeM.every(finite)&&Array.isArray(g.afterM)&&g.afterM.length===3&&g.afterM.every(finite)&&Array.isArray(g.grips)&&g.grips.length>=1&&g.grips.length<=8&&g.grips.every(g=>id(g.id)&&typeof g.status==='string'&&(g.reason===null||typeof g.reason==='string')));}
  }
  return true;

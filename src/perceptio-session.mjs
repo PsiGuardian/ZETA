@@ -16,6 +16,9 @@ import {creationContribution,proposeParticipation,respondParticipation,reviewPar
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctionProposal} from './disciplina.mjs';
 import {learnManipulation,assertManipulationLearning,manipulationReport} from './manipulation-learning.mjs';
+import {specialisationContribution,localComplementarity} from './complementaritas.mjs';
+import {comparableFrontier,perfectioVariants} from './perfectio.mjs';
+import {regulationProposal,assessRegulation} from './regulatio.mjs';
 import {specialisationReport,chooseSpecialisation} from './specialisatio.mjs';
 import {openAdaptation,linkAdaptation,assertAdaptations,adaptationReport,observedCostFrontier} from './adaptatio.mjs';
 import {repeatability,practiceEvidence,reusablePractices} from './peritia.mjs';
@@ -236,6 +239,12 @@ export class PerceptioSession {
  peritiaRepeatability(observer){const c=this.#intentioContext(observer),a=this.#disciplina.get(observer);return a?repeatability(a,this.#imitation.get(observer),c.tick):[];}
  practiceEvidence(observer,goal){const c=this.#intentioContext(observer),a=this.#exploration.get(observer);return a?practiceEvidence(a,c.tick,goal):[];}
  reusablePractices(observer,goal){const c=this.#intentioContext(observer),a=this.#exploration.get(observer);return a?reusablePractices(a,c.h,c.tick,goal):[];}
+ specialisationContribution(observer,goal,window,options){const c=this.#intentioContext(observer),a=this.#exploration.get(observer),i=this.#imitation.get(observer);return a&&i?specialisationContribution(a,i,c.h,c.tick,goal,window,c.physiology,{...options,...c.policy}):null;}
+ localComplementarity(observer,policy,options){const c=this.#intentioContext(observer),i=this.#imitation.get(observer);return i?localComplementarity(i,c.h,c.tick,c.physiology,{...policy,...c.policy},options):null;}
+ comparableFrontier(observer,experienceId,contextId){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);return a?comparableFrontier(a,c.tick,experienceId,contextId):[];}
+ perfectioVariants(observer,options){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);return a?perfectioVariants(a,c.h,c.tick,options):[];}
+ regulationProposal(observer,options){const c=this.#intentioContext(observer),a=this.#proprioception.get(observer);return a?regulationProposal(a,c.h,c.tick,c.physiology,{...options,...c.policy}):null;}
+ regulationReport(observer){const c=this.#intentioContext(observer),a=this.#proprioception.get(observer);return a?proprioceptionReport(a,c.tick).filter(r=>r.coordination?.loads).map(r=>({id:r.id,provenance:r.provenance,...assessRegulation(r)})):[];}
  specialisationReport(observer,goals,options){const c=this.#intentioContext(observer),a=this.#exploration.get(observer);return a?specialisationReport(a,c.h,c.tick,goals,options):[];}
  chooseSpecialisation(observer,goal,options){const c=this.#intentioContext(observer),a=this.#exploration.get(observer);return a?chooseSpecialisation(a,c.h,c.tick,goal,c.physiology,{...options,...c.policy}):null;}
  openAdaptation(observer,options,offerId){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);if(!a)return null;const out=openAdaptation(this.#adaptations.get(observer)??null,a,c.h,c.tick,options,offerId);this.#adaptations.set(observer,out.book);return out.adaptation;}

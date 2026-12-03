@@ -75,3 +75,30 @@ test('CONSTITUTIO 64 independent proposed and ratified rules survive history rep
  for(let k=0;k<64;k++){const tick=10+k*3,proposal={...q,id:'constitution:3:'+tick,tick,expiresTick:tick+16};book=appendConstitution(book,'w',tick,{kind:'propose',tick,proposal,acquisition:a.rows[0],outcomeRound:null},b);for(const observer of [C,D])book=appendConstitution(book,'w',tick+1,{kind:'decision',tick:tick+1,ruleId:proposal.id,decision:decision(proposal,observer)},b);}
  assert.equal(constitutionReport(JSON.parse(JSON.stringify(book)),b).length,64);assert.ok(constitutionReport(book,b).every(r=>!r.executionAuthorized));
 });
+
+test('CONSTITUTIO session packet transport, exact opening after restore and voluntary suspension',()=>{
+ const {b,offer}=offerFixture(),sourceEvents=institutionOfferEvents(offer),id=sourceEvents[0].id.replace(/:offer$/,'');
+ const a=agreement(12,[C,D]),roundId=a.proposal.id,packets=new Map();
+ const sensor=({observer,tick})=>{
+  if(![C,D].includes(observer))return [];
+  const own=a.proposal.contributions.find(c=>c.actor===observer),other=observer===C?D:C;
+  const rows=[presence(observer,other,tick),explorationAffordanceEvent({id:'available-'+tick,observer,tick,subject:'target',operation:own.operation,parameter:'rate',unit:'Hz',min:1,nominal:2,max:3})];
+  if(observer===C&&tick===9)rows.push(...sourceEvents,{...presence(C,A,tick),id:'source-present'});
+  if(tick===11)rows.push(...(packets.get(observer)??[]));
+  if(tick===12)rows.push(contributionExpressionEvent(own,observer));
+  if(tick===13)rows.push(participationInviteEvent(a.proposal,observer,tick));
+  return rows;
+ };
+ let s=new PerceptioSession(new ZetaGameBridge({worldId:'w',config:{biology:'vita-v1',seed:27,width:3,height:3,initialPopulation:24,maxPopulation:80,maxTicks:2048}}),sensor);
+ const step=()=>{s.step();s.capture();};s.capture();for(let k=0;k<9;k++)step();assert.ok(s.acquireInstitution(C,id,policy));step();
+ let book=s.constitutionAdvance(null,b,{kind:'propose',observer:C,acquisition:id,assignments:[{actor:C,operation:'op-0'},{actor:D,operation:'op-1'}],dependencies:[['op-0','op-1']],policy});assert.ok(book);
+ const ruleId=constitutionReport(book,b)[0].id;for(const recipient of [C,D])packets.set(recipient,s.constitutionOffer(C,book,b,ruleId,recipient));step();
+ book=s.constitutionAdvance(book,b,{kind:'decision',observer:C,ruleId,policy});
+ const rejected=s.constitutionAdvance(book,b,{kind:'decision',observer:D,ruleId,policy:{...policy,willingness:0}});assert.equal(constitutionReport(rejected,b)[0].status,'declined');
+ book=s.constitutionAdvance(book,b,{kind:'decision',observer:D,ruleId,policy});assert.equal(constitutionReport(book,b)[0].status,'adopted');
+ s=PerceptioSession.restore(s.checkpoint(),x=>ZetaGameBridge.restore(x),sensor);book=JSON.parse(JSON.stringify(book));step();step();
+ const request={kind:'open',agreement:a,edges:[[C,D]],goal,consentPolicies:[C,D].map(observer=>({observer,options:policy}))};
+ assert.throws(()=>s.constitutionOpen(book,b,ruleId,{...request,edges:[[D,C]]}));
+ const opened=s.constitutionOpen(book,b,ruleId,request);assert.equal(constitutionReport(opened.constitution,opened.organisations)[0].rounds[0].id,roundId);
+ step();book=s.constitutionAdvance(opened.constitution,opened.organisations,{kind:'contest',observer:D,ruleId});assert.equal(constitutionReport(book,opened.organisations)[0].status,'contested');assert.throws(()=>s.constitutionOpen(book,opened.organisations,ruleId,request));
+});

@@ -85,7 +85,7 @@ function reduce(book,organisations){
    const p=e.acquisition.offer;check(e.acquisition.id===q.acquisition&&e.acquisition.tick<q.tick&&p.sourceRound===q.sourceRound&&eq(p.goal,q.goal)&&q.members.length===p.activities.length&&q.members.every(m=>p.activities.some(a=>af.slice(0,4).every(k=>a[k]===m[k])&&(m.actor===q.proposer||a.value===m.value))));
    if(q.parent!==null){
     const old=rules.get(q.parent);check(old&&old.proposal.tick<q.tick&&eq(old.proposal.goal,q.goal)&&old.decisions.length===old.proposal.members.length&&old.decisions.every(d=>d.status==='accepted'));
-    if(q.revisionReason==='observed-outcome'){const r=rounds.find(r=>r.id===e.outcomeRound);check(r?.outcome&&r.after.tick<q.tick&&old.rounds.includes(r.id));}
+    if(q.revisionReason==='observed-outcome'){const r=rounds.find(r=>r.id===e.outcomeRound);check(r?.outcome&&r.after.tick<q.tick&&old.rounds.includes(r.id)&&r.outcome.observer===q.proposer);}
     else check(e.outcomeRound===null);
    }else check(e.outcomeRound===null);
    rules.set(q.id,{proposal:cp(q),decisions:[],challenges:[],rounds:[]});continue;

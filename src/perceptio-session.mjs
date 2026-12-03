@@ -288,9 +288,13 @@ export class PerceptioSession {
    const a=this.#institutionMemory.get(request.observer);if(!a)return null;
    const proposal=ruleProposal(a,c.h,tick,request.acquisition,request.assignments,request.dependencies,c.physiology,{...request.policy,...c.policy},request.variant);
    if(!proposal)return null;
+   if(proposal.revisionReason==='observed-outcome'){
+    requireValue(organisations);const observed=organisationReport(organisations).find(r=>r.id===request.outcomeRound);
+    requireValue(observed?.outcome?.observer===request.observer&&[observed.before,observed.after].every(e=>c.h.rows.some(r=>JSON.stringify(r)===JSON.stringify(e))));
+   }
    event={kind:'propose',tick,proposal,acquisition:a.rows.find(r=>r.id===proposal.acquisition),outcomeRound:request.outcomeRound??null};
   }else{
-   requireValue(previous&&previous.scope===scope);const row=constitutionReport(previous,organisations).find(r=>r.id===request.ruleId);requireValue(row);
+   requireValue(previous&&previous.scope===scope);const row=constitutionReport(appendConstitution(previous,scope,tick,null,organisations),organisations).find(r=>r.id===request.ruleId);requireValue(row);
    if(request.kind==='decision'){
     const decision=ruleDecision(row.proposal,c.h,tick,c.physiology,{...request.policy,...c.policy});if(!decision)return null;
     event={kind:'decision',tick,ruleId:row.id,decision};

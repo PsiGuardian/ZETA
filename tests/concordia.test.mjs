@@ -64,3 +64,33 @@ test('CONCORDIA voluntary exit is terminal for that negotiation, not a coerced v
  assert.deepEqual(concordiaReport(book,constitution,b)[0].left,[D]);assert.equal(concordiaReport(book,constitution,b)[0].ratification,'adopted');
  const again=localDisagreement(q,received(q,12),12);assert.throws(()=>appendConcordia(book,constitution,b,12,{kind:'response',tick:12,response:again}));
 });
+
+test('CONCORDIA session refusal, counteroffer after restore, fresh ratification and voluntary exit',()=>{
+ const {b,i,roundId}=fixture(),offers=new Map(),packets=new Map();
+ for(const recipient of [C,D]){const offer=organisationPatternOffer(b,roundId,i,{observer:A,rows:[presence(A,recipient,8)]},8,recipient,phys,policy);offers.set(recipient,institutionOfferEvents(offer));}
+ const sensor=({observer,tick})=>{
+  if(![C,D].includes(observer))return [];
+  const own=observer===C?'op-0':'op-1',other=observer===C?D:C,max=observer===D&&tick>=11?1.5:3;
+  const rows=[presence(observer,other,tick),explorationAffordanceEvent({id:'available-'+tick,observer,tick,subject:'target',operation:own,parameter:'rate',unit:'Hz',min:0,nominal:1,max})];
+  if(tick===9)rows.push(...offers.get(observer),{...presence(observer,A,tick),id:'source-present'});
+  if(packets.has(tick))rows.push(...packets.get(tick).get(observer));
+  return rows;
+ };
+ let s=new PerceptioSession(new ZetaGameBridge({worldId:'w',config:{biology:'vita-v1',seed:27,width:3,height:3,initialPopulation:24,maxPopulation:80,maxTicks:2048}}),sensor);
+ const step=()=>{s.step();s.capture();};s.capture();for(let k=0;k<9;k++)step();const acquisition='institution:1:8';
+ for(const observer of [C,D])assert.ok(s.acquireInstitution(observer,acquisition,policy));step();
+ let constitution=s.constitutionAdvance(null,b,{kind:'propose',observer:C,acquisition,assignments:[{actor:C,operation:'op-0'},{actor:D,operation:'op-1'}],dependencies:[['op-0','op-1']],policy});
+ const original=constitutionReport(constitution,b)[0].id,transport=(sender,id,tick)=>packets.set(tick,new Map([C,D].map(recipient=>[recipient,s.constitutionOffer(sender,constitution,b,id,recipient)])));
+ transport(C,original,11);step();
+ for(const observer of [C,D])constitution=s.constitutionAdvance(constitution,b,{kind:'decision',observer,ruleId:original,policy});
+ assert.equal(constitutionReport(constitution,b)[0].status,'declined');
+ let book=s.concordiaRespond(null,constitution,b,D,original,{dependencies:[['op-1','op-0']]});assert.equal(concordiaReport(book,constitution,b)[0].responses[0].reason,'observed-parameter-incompatibility');
+ s=PerceptioSession.restore(s.checkpoint(),x=>ZetaGameBridge.restore(x),sensor);book=JSON.parse(JSON.stringify(book));step();
+ const candidates=s.concordiaCandidates(book,constitution,b,D,original,11,acquisition,policy),selected=candidates.findIndex(c=>c.satisfiesPreference);assert.ok(selected>=0);
+ const next=s.concordiaCounter(book,constitution,b,D,original,11,acquisition,policy,selected);book=next.concordia;constitution=next.constitution;
+ const counter=constitutionReport(constitution,b)[1].id;assert.equal(constitutionReport(constitution,b)[1].status,'proposed');transport(D,counter,13);step();
+ for(const observer of [C,D])constitution=s.constitutionAdvance(constitution,b,{kind:'decision',observer,ruleId:counter,policy});
+ book=appendConcordia(book,constitution,b,13);assert.equal(concordiaReport(book,constitution,b)[1].ratification,'adopted');step();
+ book=s.concordiaRespond(book,constitution,b,C,counter,{action:'leave'});assert.deepEqual(concordiaReport(book,constitution,b)[1].left,[C]);assert.equal(concordiaReport(book,constitution,b)[1].ratification,'adopted');
+ constitution=s.constitutionAdvance(constitution,b,{kind:'withdraw',observer:C,ruleId:counter});assert.equal(concordiaReport(book,constitution,b)[1].ratification,'withdrawn');assert.deepEqual(s.institutionMemory(B),[]);
+});

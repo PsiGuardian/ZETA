@@ -32,7 +32,7 @@ export function localDisagreement(q,h,tick,{action='object',dependencies=null}={
 function verifyDisagreement(q,x){
  check(keys(x,['ruleId','observer','tick','action','reason','preferredDependencies','reception','affordance','accessibleInterval','executionAuthorized']));
  const r=x.reception,rows=[...r.packet,...(r.presence?[r.presence]:[]),...(r.affordance?[r.affordance]:[])];
- if(x.tick===r.tick){check(eq(x.affordance,r.affordance));}
+ if(x.tick===r.tick&&r.affordance){check(eq(x.affordance,r.affordance));}
  else if(x.affordance)rows.push(x.affordance);
  const actual=localDisagreement(q,{observer:x.observer,rows},x.tick,{action:x.action,dependencies:x.preferredDependencies});
  check(actual&&eq(actual,x));return true;
@@ -62,7 +62,7 @@ export function counterCandidates(q,objection,a,h,tick,acquisition,phys,policy){
 // Ledger stores only communication provenance; no votes, social assignments or executive authority.
 function reduce(book,constitution,organisations){
  check(keys(book,['version','scope','tick','events'])&&book.version===1&&book.scope===constitution.scope&&nat(book.tick)&&constitution.tick<=book.tick&&Array.isArray(book.events)&&book.events.length<=8192);
- const rules=new Map(constitutionReport(constitution,organisations).map(r=>[r.id,r])),notes=new Map(),links=new Map(),left=new Map();let last=-1;
+ const rules=new Map(constitutionReport({...constitution,tick:book.tick},organisations).map(r=>[r.id,r])),notes=new Map(),links=new Map(),left=new Map();let last=-1;
  for(const e of book.events){
   check(nat(e?.tick)&&e.tick>=last&&e.tick<=book.tick);last=e.tick;
   if(e.kind==='response'){
@@ -74,7 +74,7 @@ function reduce(book,constitution,organisations){
    check(r&&next&&x&&x.action==='object'&&x.tick<e.tick&&next.proposal.tick===e.tick&&next.proposal.proposer===e.observer&&!links.has(e.ruleId)&&!left.has(key([e.sourceRule,e.observer])));
    const i=e.inputs;check(keys(i,['memory','history','acquisition','physiology','policy'])&&i.history.observer===e.observer&&i.history.rows.every(r=>r.observer===e.observer&&r.tick===e.tick));
    const candidates=counterCandidates(r.proposal,x,i.memory,i.history,e.tick,i.acquisition,i.physiology,i.policy);
-   check(candidates.some(c=>eq(c,e.candidate))&&eq(next.proposal,e.candidate.proposal));links.set(e.ruleId,{sourceRule:e.sourceRule,observer:e.observer,objectionTick:e.objectionTick});
+   const admitted=constitution.events.find(x=>x.kind==='propose'&&x.proposal.id===e.ruleId);check(candidates.some(c=>eq(c,e.candidate))&&eq(next.proposal,e.candidate.proposal)&&eq(admitted?.acquisition,i.memory.rows.find(x=>x.id===i.acquisition)));links.set(e.ruleId,{sourceRule:e.sourceRule,observer:e.observer,objectionTick:e.objectionTick});
   }
  }
  return {rules,notes,links,left};

@@ -16,6 +16,7 @@ import {creationContribution,proposeParticipation,respondParticipation,reviewPar
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctionProposal} from './disciplina.mjs';
 import {learnManipulation,assertManipulationLearning,manipulationReport} from './manipulation-learning.mjs';
+import {appendOrganisationEvent,organisationReport,organisationWitness,organisationPatternOffer} from './organisatio.mjs';
 import {divisionPlan,divisionProgress} from './divisio-operis.mjs';
 import {experimentProposal,experimentOutcome} from './experimentatio.mjs';
 import {specialisationContribution,localComplementarity} from './complementaritas.mjs';
@@ -242,6 +243,30 @@ export class PerceptioSession {
  practiceEvidence(observer,goal){const c=this.#intentioContext(observer),a=this.#exploration.get(observer);return a?practiceEvidence(a,c.tick,goal):[];}
  reusablePractices(observer,goal){const c=this.#intentioContext(observer),a=this.#exploration.get(observer);return a?reusablePractices(a,c.h,c.tick,goal):[];}
  specialisationContribution(observer,goal,window,options){const c=this.#intentioContext(observer),a=this.#exploration.get(observer),i=this.#imitation.get(observer);return a&&i?specialisationContribution(a,i,c.h,c.tick,goal,window,c.physiology,{...options,...c.policy}):null;}
+ // Host-owned archive, deliberately separate from individual checkpoints.
+ organisationAdvance(previous,request=null){
+  this.capture();const v=this.publicView(),live=new Set(v.individuals.map(a=>a.id)),tick=v.tick,scope=v.worldId;
+  if(request===null)return appendOrganisationEvent(previous,scope,tick);
+  const {kind,roundId}=request;let event;
+  if(kind==='open'){
+   requireValue(request.agreement.proposal.contributions.every(c=>live.has(c.actor)));
+   event={kind,tick,agreement:request.agreement,edges:request.edges,goal:request.goal,parent:request.parent??null};
+  }else{
+   requireValue(previous&&previous.scope===scope);const round=organisationReport(previous).find(r=>r.id===roundId);requireValue(round);
+   if(kind==='review'){
+    requireValue(Array.isArray(request.participants)&&request.participants.length>0&&request.participants.every(x=>live.has(x.observer)));
+    event={kind,tick,roundId,reviews:request.participants.map(x=>this.participationReview(x.observer,round.agreement.proposal,x.options??{}))};
+   }else if(kind==='completion'){
+    requireValue(live.has(request.observer)&&this.#imitation.has(request.observer));
+    event={kind,tick,roundId,actor:request.actor,witness:organisationWitness(this.#imitation.get(request.observer),request.sequence,tick)};
+   }else if(kind==='measure'){
+    requireValue(live.has(request.observer));const h=this.privateHistory(request.observer),e=h.rows.find(r=>r.id===request.eventId&&r.tick===tick);requireValue(e);
+    event={kind,tick,roundId,phase:request.phase,event:e};
+   }else{requireValue(kind==='unavailable'&&!live.has(request.actor));event={kind,tick,roundId,actor:request.actor};}
+  }
+  return appendOrganisationEvent(previous,scope,tick,event);
+ }
+ organisationPatternOffer(observer,book,roundId,recipient,options){const c=this.#intentioContext(observer),i=this.#imitation.get(observer);return i?organisationPatternOffer(book,roundId,i,c.h,c.tick,recipient,c.physiology,{...options,...c.policy}):null;}
  divisionPlan(observer,agreement,edges){const c=this.#intentioContext(observer);requireValue(agreement.proposal.proposer===observer);return divisionPlan(agreement,edges,c.tick);}
  divisionProgress(observer,agreement,plan,completions){const c=this.#intentioContext(observer),i=this.#imitation.get(observer);return i?divisionProgress(agreement,plan,i,c.h,c.tick,completions):null;}
  experimentProposal(observer,options,policy){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);return a?experimentProposal(a,c.h,c.tick,options,c.physiology,{...policy,...c.policy}):null;}

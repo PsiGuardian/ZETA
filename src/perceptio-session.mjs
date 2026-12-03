@@ -249,20 +249,30 @@ export class PerceptioSession {
   if(request===null)return appendOrganisationEvent(previous,scope,tick);
   const {kind,roundId}=request;let event;
   if(kind==='open'){
-   requireValue(request.agreement.proposal.contributions.every(c=>live.has(c.actor)));
+   const p=request.agreement.proposal,policies=request.consentPolicies;
+   requireValue(Array.isArray(policies)&&policies.length===p.contributions.length&&new Set(policies.map(x=>x.observer)).size===policies.length&&p.contributions.every(c=>live.has(c.actor)&&policies.some(x=>x.observer===c.actor)));
+   for(const c of p.contributions){
+    const policy=policies.find(x=>x.observer===c.actor).options;
+    const observed=this.participationResponses(c.actor,policy).find(x=>x.invitationId===p.id),declared=request.agreement.responses.find(x=>x.observer===c.actor);
+    requireValue(observed?.status==='accepted'&&JSON.stringify(observed)===JSON.stringify(declared));
+   }
    event={kind,tick,agreement:request.agreement,edges:request.edges,goal:request.goal,parent:request.parent??null};
   }else{
    requireValue(previous&&previous.scope===scope);const round=organisationReport(previous).find(r=>r.id===roundId);requireValue(round);
    if(kind==='review'){
     requireValue(Array.isArray(request.participants)&&request.participants.length>0&&request.participants.every(x=>live.has(x.observer)));
-    event={kind,tick,roundId,reviews:request.participants.map(x=>this.participationReview(x.observer,round.agreement.proposal,x.options??{}))};
+    event={kind,tick,roundId,reviews:request.participants.map(x=>{
+     const opt=x.options??{};requireValue(typeof opt.withdraw==='boolean'||Number.isFinite(opt.willingness)&&opt.willingness>=0&&opt.willingness<=1&&Number.isFinite(opt.draw)&&opt.draw>=0&&opt.draw<1);
+     return this.participationReview(x.observer,round.agreement.proposal,{...opt,withdraw:opt.withdraw===true||Number.isFinite(opt.willingness)&&Number.isFinite(opt.draw)&&opt.draw>=opt.willingness});
+    })};
    }else if(kind==='completion'){
     requireValue(live.has(request.observer)&&this.#imitation.has(request.observer));
     event={kind,tick,roundId,actor:request.actor,witness:organisationWitness(this.#imitation.get(request.observer),request.sequence,tick)};
    }else if(kind==='measure'){
     requireValue(live.has(request.observer));const h=this.privateHistory(request.observer),e=h.rows.find(r=>r.id===request.eventId&&r.tick===tick);requireValue(e);
     event={kind,tick,roundId,phase:request.phase,event:e};
-   }else{requireValue(kind==='unavailable'&&!live.has(request.actor));event={kind,tick,roundId,actor:request.actor};}
+   }else if(kind==='close-unmeasured'){event={kind,tick,roundId};}
+   else{requireValue(kind==='unavailable'&&!live.has(request.actor));event={kind,tick,roundId,actor:request.actor};}
   }
   return appendOrganisationEvent(previous,scope,tick,event);
  }

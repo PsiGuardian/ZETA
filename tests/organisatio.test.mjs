@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {appendOrganisationEvent,assertOrganisationHistory,organisationReport,organisationMeasurementEvent,organisationWitness,organisationPatternOffer} from '../src/organisatio.mjs';
-import {participationAgreement} from '../src/participatio.mjs';import {updateImitation,imitationStepEvent} from '../src/imitatio.mjs';
+import {participationAgreement,contributionExpressionEvent,participationInviteEvent} from '../src/participatio.mjs';import {updateImitation,imitationStepEvent} from '../src/imitatio.mjs';
+import {explorationAffordanceEvent} from '../src/exploratio.mjs';
 import {PerceptioSession} from '../src/perceptio-session.mjs';import {ZetaGameBridge} from '../src/game-bridge.js';
 const A='w:human:1',B='w:human:2',C='w:human:3',D='w:human:4',goal={subject:'target',metric:'mass',unit:'g',direction:'increase',threshold:5};
 const phys={energy:90,hydration:90,rest:90,satiety:90},policy={willingness:1,draw:0};
@@ -32,15 +33,41 @@ test('ORGANISATIO interrupted and reorganised with entirely new participants, no
  const rows=organisationReport(book);assert.equal(rows.length,3);assert.equal(rows[1].status,'interrupted');assert.equal(rows[2].status,'active');assert.ok(rows[2].contributions.every(x=>x.observation===null));assert.equal(rows[2].outcome,null);assert.equal(rows[0].outcome.status,'effective');
  const bad=structuredClone(book);bad.events.at(-1).agreement.responses.pop();assert.throws(()=>assertOrganisationHistory(bad));assert.ok(assertOrganisationHistory(JSON.parse(JSON.stringify(book))));
 });
-test('ORGANISATIO native session admits live participants and actual local measurements, rejects missing observations',()=>{
+test('ORGANISATIO native session checks local invitations, independent responses, completion and measurement after restore',()=>{
  const a=agreement(0),id=a.proposal.id,make=()=>new ZetaGameBridge({worldId:'w',config:{biology:'vita-v1',seed:27,width:3,height:3,initialPopulation:24,maxPopulation:80,maxTicks:2048}});
- const sensor=({observer,tick})=>observer===A&&tick===1?[organisationMeasurementEvent({observer,roundId:id,subject:'target',tick,metric:'mass',unit:'g',value:10,sigma:1})]:[];
- let s=new PerceptioSession(make(),sensor);s.step();s.capture();let book=s.organisationAdvance(null,{kind:'open',agreement:a,edges:[[A,B]],goal});
+ const sensor=({observer,tick})=>{
+  if(![A,B].includes(observer))return [];
+  const c=a.proposal.contributions.find(x=>x.actor===observer),other=observer===A?B:A,rows=[];
+  rows.push(explorationAffordanceEvent({id:'af-'+tick,observer,tick,subject:'target',operation:c.operation,parameter:'rate',unit:'Hz',min:1,nominal:2,max:3}));
+  rows.push({id:'presence-'+tick,observer,tick,subject:other,kind:'social-presence',signals:[{name:'performer-id',unit:'native-id',value:Number(other.split(':').at(-1)),sigma:0}]});
+  if(tick===0)rows.push(contributionExpressionEvent(c,observer));
+  if(tick===1)rows.push(participationInviteEvent(a.proposal,observer,tick));
+  if(observer===A&&tick===1)rows.push(organisationMeasurementEvent({observer,roundId:id,subject:'target',tick,metric:'mass',unit:'g',value:10,sigma:1}));
+  if(observer===A&&tick===2)rows.push(event(A,A,'native-a',tick,0));
+  if(observer===A&&tick===3)rows.push(event(A,B,'native-b',tick,1));
+  if(observer===A&&tick===4)rows.push(organisationMeasurementEvent({observer,roundId:id,subject:'target',tick,metric:'mass',unit:'g',value:18,sigma:1}));
+  return rows;
+ };
+ let s=new PerceptioSession(make(),sensor);s.capture();s.step();s.capture();
+ const open={kind:'open',agreement:a,edges:[[A,B]],goal,consentPolicies:[A,B].map(observer=>({observer,options:policy}))};
+ assert.throws(()=>s.organisationAdvance(null,{...open,consentPolicies:[{observer:A,options:policy},{observer:B,options:{...policy,willingness:0}}]}));
+ let book=s.organisationAdvance(null,open);
  assert.throws(()=>s.organisationAdvance(book,{kind:'measure',roundId:id,observer:B,eventId:'missing',phase:'before'}));
- book=s.organisationAdvance(book,{kind:'measure',roundId:id,observer:A,eventId:'organisation:'+id+':1',phase:'before'});const saved=JSON.parse(JSON.stringify(book));
- s=PerceptioSession.restore(s.checkpoint(),x=>ZetaGameBridge.restore(x),sensor);s.step();s.capture();book=s.organisationAdvance(saved);assert.equal(book.tick,2);assert.equal(organisationReport(book)[0].before.signals[1].value,10);
+ book=s.organisationAdvance(book,{kind:'measure',roundId:id,observer:A,eventId:'organisation:'+id+':1',phase:'before'});
+ s=PerceptioSession.restore(s.checkpoint(),x=>ZetaGameBridge.restore(x),sensor);s.step();s.capture();book=s.organisationAdvance(JSON.parse(JSON.stringify(book)));
  assert.throws(()=>s.organisationAdvance(book,{kind:'unavailable',roundId:id,actor:A}));
- assert.throws(()=>s.organisationAdvance(book,{kind:'completion',roundId:id,actor:A,observer:A,sequence:'nonexistent'}));
+ assert.throws(()=>s.organisationAdvance(book,{kind:'completion',roundId:id,actor:A,observer:A,sequence:'native-a'}));
+ book=s.organisationAdvance(book,{kind:'review',roundId:id,participants:[{observer:A,options:policy}]});
+ book=s.organisationAdvance(book,{kind:'completion',roundId:id,actor:A,observer:A,sequence:'native-a'});
+ s.step();s.capture();book=s.organisationAdvance(book,{kind:'review',roundId:id,participants:[{observer:B,options:policy}]});
+ book=s.organisationAdvance(book,{kind:'completion',roundId:id,actor:B,observer:A,sequence:'native-b'});
+ s.step();s.capture();book=s.organisationAdvance(book,{kind:'measure',roundId:id,observer:A,eventId:'organisation:'+id+':4',phase:'after'});
+ assert.equal(organisationReport(book)[0].outcome.status,'effective');assert.deepEqual(organisationReport(book)[0].outcome.interval,[6,10]);
+});
+test('ORGANISATIO closes unmeasured complete round without inventing success',()=>{
+ const {b,roundId}=fixture(),partial=structuredClone(b);partial.events.pop();partial.tick=6;
+ const closed=appendOrganisationEvent(partial,'w',10,{kind:'close-unmeasured',tick:10,roundId});
+ assert.equal(organisationReport(closed)[0].status,'interrupted');assert.equal(organisationReport(closed)[0].outcome,null);assert.equal(organisationReport(closed)[0].interruption.reason,'measurement-window-closed');
 });
 test('ORGANISATIO multi-round endurance, independent fresh agreements and historical survival',()=>{
  let b=null,parent=null;

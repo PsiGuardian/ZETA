@@ -60,7 +60,7 @@ function reduce(book){
    check(keys(e,['kind','tick','agreement','edges','goal','parent'])&&e.agreement?.proposal&&e.parent!==undefined);
    const p=e.agreement.proposal;validateGoal(e.goal);check(p.tick+1===e.tick&&p.subject===e.goal.subject&&world(p.proposer)===book.scope&&!rounds.has(p.id)&&e.agreement.reviews.length===0);
    const state=participationState(e.agreement,e.tick);check(state.contributions.every(x=>x.status==='accepted'));
-   if(e.parent!==null){const old=rounds.get(e.parent);check(old&&['interrupted','expired','observed-result'].includes(roundStatus(old,p.tick))&&eq(old.goal,e.goal)&&![...rounds.values()].some(r=>r.parent===e.parent));}
+   if(e.parent!==null){const old=rounds.get(e.parent);check(old&&['interrupted','expired','observed-result'].includes(roundStatus(old,p.tick))&&(!old.interruption||old.interruption.tick<=p.tick)&&(!old.after||old.after.tick<=p.tick)&&eq(old.goal,e.goal)&&![...rounds.values()].some(r=>r.parent===e.parent));}
    const plan=divisionPlan(e.agreement,e.edges,e.tick);
    rounds.set(p.id,{id:p.id,parent:e.parent,goal:cp(e.goal),agreement:cp(e.agreement),plan,openedTick:e.tick,completions:[],before:null,after:null,interruption:null});continue;
   }
@@ -78,6 +78,9 @@ function reduce(book){
    measurement(e.event,r);
    if(e.phase==='before'){check(!r.before&&!r.completions.length&&e.tick<p.earliest);r.before=cp(e.event);}
    else{check(r.before&&r.completions.length===p.contributions.length&&r.before.observer===e.event.observer&&e.tick>Math.max(...r.completions.map(x=>x.tick)));r.after=cp(e.event);outcome(r);}
+  }else if(e.kind==='close-unmeasured'){
+   check(keys(e,['kind','tick','roundId'])&&e.tick>p.latest&&r.completions.length===p.contributions.length);
+   r.interruption={tick:e.tick,actor:null,reason:'measurement-window-closed'};
   }else{
    check(e.kind==='unavailable'&&keys(e,['kind','tick','roundId','actor'])&&participant(e.actor)&&!r.completions.some(c=>c.actor===e.actor)&&e.tick<=p.latest);
    r.interruption={tick:e.tick,actor:e.actor,reason:'absent-from-current-population'};

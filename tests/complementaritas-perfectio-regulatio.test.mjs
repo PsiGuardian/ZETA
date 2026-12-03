@@ -20,7 +20,7 @@ function experience(a,t,choice,contextName='discretionary'){
 }
 
 import {specialisationReport,chooseSpecialisation} from '../src/specialisatio.mjs';import {openAdaptation,linkAdaptation,adaptationReport,assertAdaptations,observedCostFrontier} from '../src/adaptatio.mjs';
-import {localComplementarity} from '../src/complementaritas.mjs';import {contributionExpressionEvent,participationAgreement} from '../src/participatio.mjs';import {comparableFrontier} from '../src/perfectio.mjs';import {learnProprioception} from '../src/proprioceptio.mjs';import {regulationProposal,assessRegulation} from '../src/regulatio.mjs';
+import {localComplementarity} from '../src/complementaritas.mjs';import {contributionExpressionEvent,participationAgreement} from '../src/participatio.mjs';import {comparableFrontier} from '../src/perfectio.mjs';import {learnProprioception} from '../src/proprioceptio.mjs';import {regulationProposal,assessRegulation} from '../src/sensorimotor-regulatio.mjs';
 test('COMPLEMENTARITAS distinct expressions with repeated personally witnessed peer practice',()=>{
  const step=(sequence,tick)=>imitationStepEvent({observer:A,sequence,tick,performerId:2,subject:'target',index:0,length:1,modality:'sound',operation:'tone',parameter:'rate',unit:'Hz',value:2});
  let i=updateImitation(null,A,[step('one',1)],1);i=updateImitation(i,A,[step('two',2)],2);

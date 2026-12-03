@@ -18,7 +18,7 @@ import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctio
 import {learnManipulation,assertManipulationLearning,manipulationReport} from './manipulation-learning.mjs';
 import {specialisationContribution,localComplementarity} from './complementaritas.mjs';
 import {comparableFrontier,perfectioVariants} from './perfectio.mjs';
-import {regulationProposal,assessRegulation} from './regulatio.mjs';
+import {regulationProposal,assessRegulation} from './sensorimotor-regulatio.mjs';
 import {specialisationReport,chooseSpecialisation} from './specialisatio.mjs';
 import {openAdaptation,linkAdaptation,assertAdaptations,adaptationReport,observedCostFrontier} from './adaptatio.mjs';
 import {repeatability,practiceEvidence,reusablePractices} from './peritia.mjs';

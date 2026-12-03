@@ -1,4 +1,4 @@
-import {validateLoads} from './regulatio.mjs';
+import {validateLoads} from './sensorimotor-regulatio.mjs';
 import {parameterEvidence} from './exploratio.mjs';
 import {nativeExperimentalGoal} from './experimentum.mjs';
 // PROPRIOCEPTIO: immutable observer-local native joint measurements.

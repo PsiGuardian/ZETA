@@ -16,6 +16,7 @@ import {contributionExpressionEvent,creationContribution,proposeParticipation,re
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctionProposal} from './disciplina.mjs';
 import {learnManipulation,assertManipulationLearning,manipulationReport} from './manipulation-learning.mjs';
+import {ruleProposal,ruleEvents,ruleDecision,appendConstitution,constitutionReport} from './constitutio.mjs';
 import {institutionOfferEvents,acquireInstitution,assertInstitutionMemory,reconstructInstitution,institutionContribution,institutionHistory,institutionMaterialEvidence} from './institutio-vivens.mjs';
 import {appendOrganisationEvent,organisationReport,organisationWitness,organisationPatternOffer} from './organisatio.mjs';
 import {divisionPlan,divisionProgress} from './divisio-operis.mjs';
@@ -278,6 +279,35 @@ export class PerceptioSession {
    else{requireValue(kind==='unavailable'&&!live.has(request.actor));event={kind,tick,roundId,actor:request.actor};}
   }
   return appendOrganisationEvent(previous,scope,tick,event);
+ }
+ constitutionAdvance(previous,organisations,request=null){
+  this.capture();const v=this.publicView(),tick=v.tick,scope=v.worldId;
+  if(request===null)return appendConstitution(previous,scope,tick,null,organisations);
+  const c=this.#intentioContext(request.observer);let event;
+  if(request.kind==='propose'){
+   const a=this.#institutionMemory.get(request.observer);if(!a)return null;
+   const proposal=ruleProposal(a,c.h,tick,request.acquisition,request.assignments,request.dependencies,c.physiology,{...request.policy,...c.policy},request.variant);
+   if(!proposal)return null;
+   event={kind:'propose',tick,proposal,acquisition:a.rows.find(r=>r.id===proposal.acquisition),outcomeRound:request.outcomeRound??null};
+  }else{
+   requireValue(previous&&previous.scope===scope);const row=constitutionReport(previous,organisations).find(r=>r.id===request.ruleId);requireValue(row);
+   if(request.kind==='decision'){
+    const decision=ruleDecision(row.proposal,c.h,tick,c.physiology,{...request.policy,...c.policy});if(!decision)return null;
+    event={kind:'decision',tick,ruleId:row.id,decision};
+   }else{requireValue(['contest','withdraw'].includes(request.kind));event={kind:'challenge',tick,ruleId:row.id,observer:request.observer,action:request.kind};}
+  }
+  return appendConstitution(previous,scope,tick,event,organisations);
+ }
+ constitutionOffer(observer,book,organisations,ruleId,recipient){
+  const c=this.#intentioContext(observer),row=constitutionReport(book,organisations).find(r=>r.id===ruleId);requireValue(row&&row.proposal.proposer===observer&&row.proposal.tick===c.tick);
+  return ruleEvents(row.proposal,recipient);
+ }
+ constitutionOpen(book,organisations,ruleId,request){
+  requireValue(request?.kind==='open');this.capture();const v=this.publicView(),tick=v.tick,scope=v.worldId;
+  const prior=appendConstitution(book,scope,tick,null,organisations),r=constitutionReport(prior,organisations).find(r=>r.id===ruleId);requireValue(r?.status==='adopted');
+  const next=this.organisationAdvance(organisations,request),roundId=request.agreement.proposal.id;
+  const constitution=appendConstitution(prior,scope,tick,{kind:'bind',tick,ruleId,roundId},next);
+  return {constitution,organisations:next};
  }
  institutionOffer(observer,book,roundId,recipient,options){const offer=this.organisationPatternOffer(observer,book,roundId,recipient,options);return offer?{offer,events:institutionOfferEvents(offer)}:null;}
  acquireInstitution(observer,id,options){const c=this.#intentioContext(observer),out=acquireInstitution(this.#institutionMemory.get(observer)??null,c.h,c.tick,id,c.physiology,{...options,...c.policy});this.#institutionMemory.set(observer,out.memory);return out.acquisition;}

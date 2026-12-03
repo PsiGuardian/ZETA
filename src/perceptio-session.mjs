@@ -14,6 +14,8 @@ import {associations} from './associatio.mjs';
 import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
+import {seekDemonstration,respondLesson,pedagogicalProgress} from './magisterium.mjs';
+import {compositeAlternatives} from './inventio-composita.mjs';
 import {updatePaideia,assertPaideia,paideiaReport,paideiaReconstruction,paideiaDemonstration} from './paideia.mjs';
 import {learnMotion,assertMotionLearning,motionReport} from './motion-learning.mjs';
 import {learnSynergia,assertSynergia,synergiaReport} from './synergia.mjs';
@@ -219,6 +221,10 @@ export class PerceptioSession {
  motionReport(observer){const c=this.#intentioContext(observer),a=this.#motionLearning.get(observer);return a?motionReport(a,c.tick):[];}
  recordSynergia(observer,record){const c=this.#intentioContext(observer),a=learnSynergia(this.#synergia.get(observer)??null,observer,record,c.tick);this.#synergia.set(observer,a);return {id:record.id,status:'recorded'};}
  synergiaReport(observer){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);return a?synergiaReport(a,c.tick):[];}
+ seekDemonstration(observer,model,subject,options){const c=this.#intentioContext(observer),a=this.#paideia.get(observer);return a?seekDemonstration(a,this.#imitation.get(observer),c.h,c.tick,model,subject,c.physiology,{...options,...c.policy}):null;}
+ respondLesson(observer,request,options){const c=this.#intentioContext(observer),a=this.#imitation.get(observer);return a?respondLesson(a,c.h,c.tick,request,c.physiology,{...options,...c.policy}):null;}
+ pedagogicalProgress(observer){const c=this.#intentioContext(observer),a=this.#paideia.get(observer);return a?pedagogicalProgress(a,this.#imitation.get(observer),c.tick):[];}
+ compositeAlternatives(observer,options){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);return a?compositeAlternatives(a,c.h,c.tick,options):[];}
  paideiaReport(observer){const c=this.#intentioContext(observer),a=this.#paideia.get(observer);return a?paideiaReport(a,this.#imitation.get(observer),c.tick):[];}
  paideiaReconstruction(observer,model,options){const c=this.#intentioContext(observer),a=this.#paideia.get(observer);return a?paideiaReconstruction(a,this.#imitation.get(observer),c.h,c.tick,model,c.physiology,{...options,...c.policy}):null;}
  paideiaDemonstration(observer,model,realization,subject,options){const c=this.#intentioContext(observer),a=this.#paideia.get(observer);return a?paideiaDemonstration(a,this.#imitation.get(observer),c.h,c.tick,model,realization,subject,c.physiology,{...options,...c.policy}):null;}

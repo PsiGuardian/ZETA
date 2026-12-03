@@ -16,6 +16,7 @@ import {contributionExpressionEvent,creationContribution,proposeParticipation,re
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctionProposal} from './disciplina.mjs';
 import {learnManipulation,assertManipulationLearning,manipulationReport} from './manipulation-learning.mjs';
+import {pluralityReport,affiliationExpression,appendPlurality} from './pluralitas.mjs';
 import {localDisagreement,counterCandidates,appendConcordia} from './concordia.mjs';
 import {ruleProposal,ruleEvents,ruleDecision,appendConstitution,constitutionReport} from './constitutio.mjs';
 import {institutionOfferEvents,acquireInstitution,assertInstitutionMemory,reconstructInstitution,institutionContribution,institutionHistory,institutionMaterialEvidence} from './institutio-vivens.mjs';
@@ -280,6 +281,22 @@ export class PerceptioSession {
    else{requireValue(kind==='unavailable'&&!live.has(request.actor));event={kind,tick,roundId,actor:request.actor};}
   }
   return appendOrganisationEvent(previous,scope,tick,event);
+ }
+ // Host diagnostics only; never supplied to an individual's policy.
+ pluralityReport(constitution,organisations){this.capture();const v=this.publicView();requireValue(constitution.scope===v.worldId);return pluralityReport(constitution,organisations,v.tick,{live:v.individuals.map(a=>a.id)});}
+ pluralityExpression(observer,constitution,organisations,ruleId,invitationId,policy){
+  const c=this.#intentioContext(observer),v=this.publicView();requireValue(constitution.scope===v.worldId&&constitution.tick<=v.tick);
+  const r=constitutionReport({...constitution,tick:v.tick},organisations).find(r=>r.id===ruleId);if(r?.status!=='adopted')return null;
+  return affiliationExpression(r.proposal,c.h,c.tick,invitationId,c.physiology,{...policy,...c.policy});
+ }
+ pluralityOpen(previous,constitution,organisations,request,expressions){
+  this.capture();const v=this.publicView(),tick=v.tick,scope=v.worldId;requireValue(constitution.scope===scope&&request?.kind==='open'&&Array.isArray(expressions));
+  const roundId=request.agreement.proposal.id,live=new Set(v.individuals.map(a=>a.id)),validated=expressions.map(x=>{
+   requireValue(live.has(x.observer));const h=this.privateHistory(x.observer),r=this.pluralityExpression(x.observer,constitution,organisations,x.ruleId,roundId,x.policy);
+   requireValue(r&&h.rows.some(e=>JSON.stringify(e)===JSON.stringify(r.event)));return r;
+  });
+  const next=this.organisationAdvance(organisations,request),plurality=appendPlurality(previous,constitution,next,tick,{tick,roundId,expressions:validated});
+  return {organisations:next,plurality};
  }
  concordiaRespond(previous,constitution,organisations,observer,ruleId,options){
   const c=this.#intentioContext(observer),rule=constitutionReport(constitution,organisations).find(r=>r.id===ruleId);requireValue(rule&&constitution.scope===this.publicView().worldId);

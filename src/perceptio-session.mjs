@@ -16,6 +16,7 @@ import {contributionExpressionEvent,creationContribution,proposeParticipation,re
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctionProposal} from './disciplina.mjs';
 import {learnManipulation,assertManipulationLearning,manipulationReport} from './manipulation-learning.mjs';
+import {localDisagreement,counterCandidates,appendConcordia} from './concordia.mjs';
 import {ruleProposal,ruleEvents,ruleDecision,appendConstitution,constitutionReport} from './constitutio.mjs';
 import {institutionOfferEvents,acquireInstitution,assertInstitutionMemory,reconstructInstitution,institutionContribution,institutionHistory,institutionMaterialEvidence} from './institutio-vivens.mjs';
 import {appendOrganisationEvent,organisationReport,organisationWitness,organisationPatternOffer} from './organisatio.mjs';
@@ -279,6 +280,25 @@ export class PerceptioSession {
    else{requireValue(kind==='unavailable'&&!live.has(request.actor));event={kind,tick,roundId,actor:request.actor};}
   }
   return appendOrganisationEvent(previous,scope,tick,event);
+ }
+ concordiaRespond(previous,constitution,organisations,observer,ruleId,options){
+  const c=this.#intentioContext(observer),rule=constitutionReport(constitution,organisations).find(r=>r.id===ruleId);requireValue(rule&&constitution.scope===this.publicView().worldId);
+  const response=localDisagreement(rule.proposal,c.h,c.tick,options);return response?appendConcordia(previous,constitution,organisations,c.tick,{kind:'response',tick:c.tick,response}):null;
+ }
+ concordiaCandidates(book,constitution,organisations,observer,ruleId,objectionTick,acquisition,policy){
+  const c=this.#intentioContext(observer),a=this.#institutionMemory.get(observer),validated=appendConcordia(book,constitution,organisations,c.tick),rule=constitutionReport(constitution,organisations).find(r=>r.id===ruleId);
+  const response=validated.events.find(e=>e.kind==='response'&&e.response.ruleId===ruleId&&e.response.observer===observer&&e.tick===objectionTick)?.response;
+  if(!a||!rule||!response||validated.events.some(e=>e.kind==='response'&&e.response.ruleId===ruleId&&e.response.observer===observer&&e.response.action==='leave'))return [];
+  return counterCandidates(rule.proposal,response,a,c.h,c.tick,acquisition,c.physiology,{...policy,...c.policy});
+ }
+ concordiaCounter(book,constitution,organisations,observer,ruleId,objectionTick,acquisition,policy,selected){
+  const c=this.#intentioContext(observer),candidates=this.concordiaCandidates(book,constitution,organisations,observer,ruleId,objectionTick,acquisition,policy);
+  requireValue(Number.isSafeInteger(selected)&&selected>=0&&selected<candidates.length);const candidate=candidates[selected],q=candidate.proposal;
+  const next=this.constitutionAdvance(constitution,organisations,{kind:'propose',observer,acquisition,assignments:q.members.map(m=>({actor:m.actor,operation:m.operation})),dependencies:q.dependencies,policy});
+  requireValue(next);
+  const inputs={memory:this.#institutionMemory.get(observer),history:{observer,rows:c.h.rows.filter(r=>r.observer===observer&&r.tick===c.tick)},acquisition,physiology:c.physiology,policy:{...policy,...c.policy}};
+  const concordia=appendConcordia(book,next,organisations,c.tick,{kind:'counter',tick:c.tick,sourceRule:ruleId,ruleId:q.id,observer,objectionTick,inputs,candidate});
+  return {constitution:next,concordia};
  }
  constitutionAdvance(previous,organisations,request=null){
   this.capture();const v=this.publicView(),tick=v.tick,scope=v.worldId;

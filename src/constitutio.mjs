@@ -46,13 +46,17 @@ export function ruleEvents(q,observer){
  ...q.dependencies.map(([a,b],k)=>event('e'+k,'edge',[label('from',a),label('to',b)]))];
 }
 function exactPacket(q,observer,rows){const expected=ruleEvents(q,observer);return rows.length===expected.length&&expected.every(e=>rows.filter(r=>eq(r,e)).length===1);}
-export function ruleDecision(q,h,tick,phys,policy){
+export function ruleReception(q,h,tick){
  assertRule(q);check(tick===q.tick+1&&q.members.some(m=>m.actor===h.observer));
  const rows=local(h,tick),packet=rows.filter(r=>r.id.startsWith(q.id+':')&&r.kind.startsWith('constitution-'));
  if(!exactPacket(q,h.observer,packet))return null;
  const presence=h.observer===q.proposer?null:rows.find(r=>present(r,h.observer,q.proposer,tick));if(h.observer!==q.proposer&&!presence)return null;
  const evidence=affordance(rows,q.goal,q.members.find(m=>m.actor===h.observer));
- return {ruleId:q.id,observer:h.observer,tick,status:willing(phys,policy)&&evidence?'accepted':'declined',packet:cp(packet),presence:cp(presence),affordance:cp(evidence)};
+ return {ruleId:q.id,observer:h.observer,tick,packet:cp(packet),presence:cp(presence),affordance:cp(evidence)};
+}
+export function ruleDecision(q,h,tick,phys,policy){
+ const r=ruleReception(q,h,tick);if(!r)return null;
+ const {ruleId,observer,packet,presence,affordance}=r;return {ruleId,observer,tick,status:willing(phys,policy)&&affordance?'accepted':'declined',packet,presence,affordance};
 }
 function assertDecision(q,d){
  check(keys(d,['ruleId','observer','tick','status','packet','presence','affordance'])&&d.ruleId===q.id&&d.tick===q.tick+1&&q.members.some(m=>m.actor===d.observer)&&['accepted','declined'].includes(d.status)&&Array.isArray(d.packet)&&exactPacket(q,d.observer,d.packet)&&(d.observer===q.proposer?d.presence===null:present(d.presence,d.observer,q.proposer,d.tick)));

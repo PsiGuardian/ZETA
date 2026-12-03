@@ -15,6 +15,8 @@ import {MaterialAgency,observedProbes} from './intelligentia.mjs';
 import {creationContribution,proposeParticipation,respondParticipation,reviewParticipation} from './participatio.mjs';
 import {creationCandidates,openCreation,assertCreations} from './creatio.mjs';
 import {rememberLesson,observeLesson,assertDisciplina,disciplinaReport,correctionProposal} from './disciplina.mjs';
+import {repeatability,practiceEvidence,reusablePractices} from './peritia.mjs';
+import {recompositionCandidates} from './recompositio.mjs';
 import {substitutionCandidates} from './substitutio.mjs';
 import {learnProprioception,assertProprioception,proprioceptionReport,proprioceptiveCorrection} from './proprioceptio.mjs';
 import {seekDemonstration,respondLesson,pedagogicalProgress} from './magisterium.mjs';
@@ -228,6 +230,10 @@ export class PerceptioSession {
  observeLesson(observer,requestId,sequence){const c=this.#intentioContext(observer),a=this.#disciplina.get(observer);requireValue(a);this.#disciplina.set(observer,observeLesson(a,this.#imitation.get(observer),requestId,sequence,c.tick));return {status:'recorded'};}
  disciplinaReport(observer){const c=this.#intentioContext(observer),a=this.#disciplina.get(observer);return a?disciplinaReport(a,this.#imitation.get(observer),c.tick):[];}
  correctionProposal(observer,requestId,options){const c=this.#intentioContext(observer),a=this.#disciplina.get(observer);return a?correctionProposal(a,this.#imitation.get(observer),c.h,c.tick,requestId,c.physiology,{...options,...c.policy}):null;}
+ peritiaRepeatability(observer){const c=this.#intentioContext(observer),a=this.#disciplina.get(observer);return a?repeatability(a,this.#imitation.get(observer),c.tick):[];}
+ practiceEvidence(observer,goal){const c=this.#intentioContext(observer),a=this.#exploration.get(observer);return a?practiceEvidence(a,c.tick,goal):[];}
+ reusablePractices(observer,goal){const c=this.#intentioContext(observer),a=this.#exploration.get(observer);return a?reusablePractices(a,c.h,c.tick,goal):[];}
+ recompositionCandidates(observer,options){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);return a?recompositionCandidates(a,c.h,c.tick,options):[];}
  substitutionCandidates(observer,options){const c=this.#intentioContext(observer),a=this.#synergia.get(observer);return a?substitutionCandidates(a,c.h,c.tick,options):[];}
  recordProprioception(observer,record){const c=this.#intentioContext(observer);this.#proprioception.set(observer,learnProprioception(this.#proprioception.get(observer)??null,observer,record,c.tick));return {id:record.id,status:'recorded'};}
  proprioceptiveCorrection(observer,jointId,options){const c=this.#intentioContext(observer),a=this.#proprioception.get(observer);return a?proprioceptiveCorrection(a,c.h,c.tick,jointId,c.physiology,{...options,...c.policy}):null;}

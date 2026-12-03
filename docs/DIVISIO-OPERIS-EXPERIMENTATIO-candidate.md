@@ -1,0 +1,2 @@
+# DIVISIO OPERIS / EXPERIMENTATIO A
+Proposed DAG of voluntary contributions, current independent review and locally witnessed complete exact behavior, no inferred physical dependency or collective causal effect. Recompute progress from agreement and witness archive; host retains graph and completion references. Detached campaign candidates from observed accessible scalar variants, common explicit budget and command bounds, exact later result association. No direct physical authorization or autonomous scheduling. Versions unchanged.

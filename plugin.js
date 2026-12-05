@@ -106,6 +106,7 @@ export const manifest=deepFreeze({
     "src/praevisio.mjs",
     "src/proprioceptio.mjs",
     "src/reciprocitas.mjs",
+    "src/recognitio.mjs",
     "src/recompositio.mjs",
     "src/regulatio.mjs",
     "src/release.js",
@@ -137,7 +138,9 @@ export const manifest=deepFreeze({
     "LICENSE",
     "plugin.js",
     "src/cognition.js",
-    "src/cooperatio.mjs"
+    "src/cooperatio.mjs",
+    "src/perceptio-patterns.mjs",
+    "src/recognitio.mjs"
   ],
   "capabilities": [
     {
@@ -202,12 +205,27 @@ export const manifest=deepFreeze({
       "symbol": "cooperationPreference",
       "kind": "attested-observation",
       "dependencies": []
+    },
+    {
+      "id": "recognitio.patternAssociationEvent",
+      "module": "src/recognitio.mjs",
+      "symbol": "patternAssociationEvent",
+      "kind": "attested-observation",
+      "dependencies": ["src/perceptio-patterns.mjs"]
+    },
+    {
+      "id": "recognitio.recognizePattern",
+      "module": "src/recognitio.mjs",
+      "symbol": "recognizePattern",
+      "kind": "epistemic",
+      "dependencies": ["src/perceptio-patterns.mjs"]
     }
   ]
 });
 const loaders=Object.freeze({
   "src/cognition.js":()=>import("./src/cognition.js"),
-  "src/cooperatio.mjs":()=>import("./src/cooperatio.mjs")
+  "src/cooperatio.mjs":()=>import("./src/cooperatio.mjs"),
+  "src/recognitio.mjs":()=>import("./src/recognitio.mjs")
 });
 const modules=new Map();
 const capabilities=new Map(manifest.capabilities.map(row=>[row.id,row]));

@@ -82,3 +82,30 @@ ZETA 1.16.0, HYDROS 1.0.11, MORPHOS 1.1.5, COUPLING 0.2.27, ARKHÉ 0.0.36. Profi
 
 ## W15-C.1-C — RHYTHMOS (candidat partiel)
 ZETA 1.17.0, HYDROS 1.0.13, MORPHOS 1.1.7, COUPLING 0.2.29, ARKHÉ 0.0.38. Profil `circulatio-v3` : oscillateurs attachés aux régions ANATOMIA, coût local conservatif VITALIS, résistance dynamique et gradient actif normalisé. 994 tests distincts réussis, sept nouveaux ; trois pilotes libres avec déficits/désynchronisations et déclin démographique. Pas de circuit fermé, de raccordement direct Ψ, de régénération ou de longévité démontrée. Nouvelle partie, v2 non migré. Les 226 obligations historiques et dix critères VITA demeurent applicables. Voir `docs/architecture/W15-C.1-C-RHYTHMOS.md`, `Coupling/contracts/circulatio-v3.md`, `docs/reports/W15-C.1-C/VALIDATION.md`.
+
+## FUNDAMENTA — protocole permanent de recherche
+
+Les cinq maîtres mots sont **ANGLE — ÉNERGIE — SYMÉTRIE — PERTE — TEMPS**.
+Au début de chaque conversation, reprise de chantier ou tentative, relire ces
+fondements et les travaux précédents. Classer chaque concept, observation,
+grandeur, hypothèse, équation, algorithme, action, résultat et décision sous un
+ou plusieurs maîtres mots, en justifiant les liens pertinents. Appliquer la
+classification aussi aux expériences infructueuses et aux optimisations.
+- ANGLE : géométrie, direction, orientation, relations et configurations.
+- ÉNERGIE : ressources, travail, transformations et budgets explicitement définis.
+- SYMÉTRIE : invariants, équivalences, asymétries, ruptures et contraintes.
+- PERTE : dissipation, transfert hors du périmètre, information perdue, erreurs et coûts.
+- TEMPS : ordre causal, durée, évolution, fréquences et échéances.
+
+Cette grille est méthodologique, non une réduction démontrée de toutes les lois.
+Ne pas forcer une classification, confondre analogie et grandeur physique, ni
+assimiler coût informatique et dissipation physique. Signaler les inconnues.
+Pour chaque expérience, consigner dans le registre existant : identifiant stable,
+objectif, maîtres mots et justification, hypothèse, état initial et contraintes,
+action, prédiction, observation (ou absence de mesure), écart, explication
+démontrée ou hypothétique, connaissance acquise, décision et suite. Conserver les
+résultats négatifs, distinguer preuves, mesures et hypothèses, rechercher et
+réutiliser les mécanismes existants. Respecter l'autorité native du framework ;
+aucune nouvelle dépendance ou double autorité ne découle de FUNDAMENTA.
+
+Application ZETA : classer perception, relations, ressources décisionnelles, invariants, oubli, apprentissage et évolution. Les analogies cognitives ne sont pas des lois physiques ; les grandeurs physiques sont reçues via les contrats, sans réimplémenter HYDROS.
